@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { friendlyAuthError, register } from '../services/auth';
 import { AuthShell } from './Login';
+import PasswordInput from '../components/common/PasswordInput';
 
 export default function Register() {
   const loc = useLocation();
@@ -24,7 +25,7 @@ export default function Register() {
         <label>Email<input type="email" required value={f.email} onChange={set('email')} autoComplete="email" /></label>
         <div className="two"><label>Phone<input type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" /></label>
           <label>Location<input value={f.location} onChange={set('location')} placeholder="City, country" /></label></div>
-        <label>Password<input type="password" required minLength={6} value={f.password} onChange={set('password')} autoComplete="new-password" /></label>
+        <label>Password<PasswordInput required minLength={6} value={f.password} onChange={set('password')} autoComplete="new-password" /></label>
         {err && <p className="error-note" role="alert">{err}</p>}
         <button className="btn primary lg" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
       </form>

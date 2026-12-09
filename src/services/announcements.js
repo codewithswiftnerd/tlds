@@ -1,5 +1,6 @@
 import { addDoc, collection, deleteDoc, doc, orderBy, query, serverTimestamp, Timestamp, updateDoc } from 'firebase/firestore';
-import { deleteObject, getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, ref } from 'firebase/storage';
+import { deleteFromDrive, uploadToDrive } from './driveStorage';
 import { db, storage } from './firebase';
 import { toDate } from '../utils/format';
 import { postFeed } from './feed';
@@ -15,22 +16,35 @@ export function visibleAnnouncements(list, isAdmin) {
     .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
 }
 
+/** Images get a direct image link (shown in the post); other files open in Google Drive's viewer. */
 async function upload(file) {
-  const path = `announcements/${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${file.name.replace(/[^\w.-]/g, '_')}`;
-  const r = ref(storage, path);
-  await uploadBytes(r, file, { contentType: file.type });
-  return { name: file.name, url: await getDownloadURL(r), path, type: file.type };
+  const isImage = file.type.startsWith('image/');
+  const up = await uploadToDrive(file, { kind: 'announcement', name: file.name, mimeType: file.type || 'application/octet-stream', link: isImage ? 'image' : 'view' });
+  return { name: file.name, url: up.url, path: `drive:${up.id}`, driveId: up.id, type: file.type };
 }
 
-export async function saveAnnouncement(profile, existing, { title, body, category, pinned, publishAt, image, files }) {
-  const imageObj = image ? await upload(image) : existing?.image || null;
+/** Removes a stored file: Drive files ("drive:<id>") or older Firebase Storage paths. */
+function removeFile(path) {
+  if (!path) return Promise.resolve();
+  if (path.startsWith('drive:')) return deleteFromDrive(path.slice(6)).catch((e) => console.warn('Could not delete the Drive file', e));
+  return deleteObject(ref(storage, path)).catch(() => {});
+}
+
+export async function saveAnnouncement(profile, existing, { title, body, category, pinned, publishAt, image, removeImage = false, files }) {
+  const imageObj = image ? await upload(image) : removeImage ? null : existing?.image || null;
+  // The old picture was replaced or removed: delete its file once the save has worked.
+  const oldImage = existing?.image?.path && (image || removeImage) ? existing.image.path : null;
   const newFiles = await Promise.all((files || []).map(upload));
   const data = {
     title, body, category, pinned,
     publishAt: publishAt ? Timestamp.fromDate(publishAt) : null,
     image: imageObj, attachments: [...(existing?.attachments || []), ...newFiles],
   };
-  if (existing) return updateDoc(doc(db, 'announcements', existing.id), { ...data, updatedAt: serverTimestamp() });
+  if (existing) {
+    await updateDoc(doc(db, 'announcements', existing.id), { ...data, updatedAt: serverTimestamp() });
+    if (oldImage) removeFile(oldImage);
+    return null;
+  }
   const ref = await addDoc(collection(db, 'announcements'), { ...data, authorId: profile.uid, authorName: profile.name, createdAt: serverTimestamp() });
   postFeed(profile, { type: 'announcements', title: title, body, link: '/announcements', refId: ref.id, visibleAt: publishAt && publishAt.getTime() > Date.now() ? publishAt : null });
   return ref;
@@ -38,11 +52,11 @@ export async function saveAnnouncement(profile, existing, { title, body, categor
 
 export async function removeAttachment(a, path) {
   await updateDoc(doc(db, 'announcements', a.id), { attachments: a.attachments.filter((f) => f.path !== path) });
-  await deleteObject(ref(storage, path)).catch(() => {});
+  await removeFile(path);
 }
 
 export async function deleteAnnouncement(a) {
   const paths = [a.image?.path, ...(a.attachments || []).map((f) => f.path)].filter(Boolean);
-  await Promise.all(paths.map((p) => deleteObject(ref(storage, p)).catch(() => {})));
+  await Promise.all(paths.map(removeFile));
   await deleteDoc(doc(db, 'announcements', a.id));
 }

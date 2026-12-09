@@ -1,6 +1,8 @@
 /** Turns Firebase error codes into plain words for members and admins. */
 export function explainError(e) {
   const raw = String(e?.code || '');
+  // Google Drive storage errors already come with a plain-words message.
+  if (raw.startsWith('drive/')) return raw === 'drive/network' || raw === 'drive/timeout' ? 'The connection dropped. Check your internet and try again.' : (e.message || 'Upload failed.');
   const code = raw.replace(/^(firestore|storage|functions)\//, '');
   const msg = String(e?.message || '');
   switch (code) {

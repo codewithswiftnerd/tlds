@@ -162,6 +162,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.2; le
 .auth-side h2 { font-size: clamp(32px, 3.6vw, 48px); line-height: 1.02; font-weight: 800; letter-spacing: -.03em; color: #fff; max-width: 12ch; margin-bottom: 14px; } .auth-side p { max-width: 36ch; color: #c9dbd0; font-size: 16px; }
 .auth-form { display: grid; place-items: center; padding: 32px 20px; } .auth-box { width: min(420px, 100%); } .auth-box h1 { font-size: clamp(32px, 3.4vw, 42px); font-weight: 800; letter-spacing: -.03em; margin-bottom: 6px; } .auth-box > .muted { font-size: 16px; }
 .auth-box .btn.primary { width: 100%; }
+.pw-field { position: relative; display: block; } .form .pw-field input { padding-right: 52px !important; }
+.pw-toggle { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: var(--muted); } .pw-toggle:hover, .pw-toggle:focus-visible { color: var(--text); background: rgba(0, 0, 0, .05); outline: 0; }
 .auth-links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; } .auth-links a { color: var(--green); font-weight: 700; } .auth-links .link { text-decoration: none; }
 @media (max-width: 760px) { .auth { grid-template-columns: 1fr; padding: 10px; align-content: start; } .auth-side { min-height: 200px; padding: 22px 20px; gap: 14px; border-radius: 22px; } .auth-side h2 { font-size: 28px; margin-bottom: 0; } .auth-side p { display: none; } .auth-form { place-items: start center; padding: 24px 10px; } }
 
@@ -273,3 +275,18 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.2; le
 .callout p { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* Moderator actions sit on their own line so names stay readable in the 340px panel. */
 .people li { flex-wrap: wrap; } .people-actions { flex-basis: 100%; justify-content: flex-start !important; padding-left: 42px; gap: 2px; }
+
+/* Photo picker (meeting flyers, announcement pictures) */
+.photo-field { display: grid; gap: 6px; } .photo-label { font-size: 13px; font-weight: 600; }
+.photo-drop { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 26px 16px; border: 2px dashed #cfdad3; border-radius: var(--r-lg, 18px); background: var(--fill); color: var(--muted); text-align: center; transition: border-color .15s, background .15s; }
+.photo-drop:hover, .photo-drop:focus-visible { border-color: var(--accent); background: #fff; outline: 0; } .photo-drop svg { color: var(--accent); } .photo-drop strong { color: var(--text); font-size: 15px; } .photo-drop small { font-size: 12px; }
+.photo-preview { position: relative; border-radius: var(--r-lg, 18px); overflow: hidden; background: var(--fill); }
+.photo-preview img { display: block; width: 100%; max-height: 320px; object-fit: contain; background: #0f1f17; }
+.photo-actions { display: flex; gap: 8px; padding: 10px; } .btn.sm { min-height: 36px; padding: 6px 14px; font-size: 13px; }
+/* Meeting flyers in lists, full view and pre-join */
+.row-item.has-flyer { flex-wrap: wrap; align-items: flex-start; }
+.meeting-flyer { display: block; width: 100%; padding: 0; border-radius: var(--r-lg, 18px); overflow: hidden; background: var(--fill); }
+.meeting-flyer img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; transition: transform .3s; } .meeting-flyer:hover img { transform: scale(1.02); }
+@media (min-width: 761px) { .meeting-flyer { width: 220px; flex: none; } .row-item.has-flyer { flex-wrap: nowrap; } }
+.flyer-full { display: block; width: 100%; height: auto; border-radius: var(--r); }
+.prejoin-flyer { width: 100%; max-height: 260px; object-fit: cover; border-radius: 18px; margin-bottom: 14px; }

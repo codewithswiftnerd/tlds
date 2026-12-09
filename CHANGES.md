@@ -1,3 +1,26 @@
+## Flyers for meetings and pictures for announcements
+
+- Schedule / edit meeting: a big "Tap to add the meeting flyer" box with a preview, Change and Remove. Weekly series share one flyer.
+- Flyers show as a large picture on the Meetings page and the Home page, open full size when tapped, and appear on the join screen.
+- Announcements: the plain image field is replaced by the same picture box; the picture can now be changed or removed when editing.
+- Phone photos are shrunk to 1600 px before upload, so they upload fast on mobile data. Flyers are saved to Google Drive ("Meeting flyers" folder).
+
+## Files saved to Google Drive (no Blaze plan needed)
+
+- Recordings, background music uploads, testimony audio/video and announcement images/attachments now go to a Google Drive folder through a Google Apps Script (`google-apps-script/Code.gs`), instead of Firebase Storage.
+- The script checks the Firebase login and the member's role before accepting a file; same upload and delete rules as before.
+- Files upload in 8 MB pieces and carry on after a dropped connection. Clear messages when Drive is full, the script is not set up, or the account is not allowed.
+- Items saved earlier in Firebase Storage keep working and can still be deleted.
+- New setting: `VITE_DRIVE_SCRIPT_URL` (in `.env` and on Netlify). Setup steps: `DRIVE-SETUP.md`.
+
+## Show password + music link fixes
+
+- Eye button to show or hide the password on the login page, register page and change-password form (Profile).
+- Music links: Google Drive and Dropbox share links are turned into direct links automatically; http links become https; extra text pasted with a link is ignored; the song title fills in from the link's file name.
+- Music links: clear messages for YouTube/Spotify/Boomplay/Audiomack pages, slow links (timeout now 25 s) and permission errors, instead of always saying "not a direct audio file".
+- Music links: the link check now works on iPhones (it asks the audio to load) and stops the test download afterwards.
+- Cancel now clears the add-song form.
+
 ## Splash intro
 
 - Animated intro when the app is opened: a green ball bounces out "MEET, LISTEN, GROW TOGETHER.", floods the screen green, "TLDS LIVE" writes in with the logo, then the green shrinks away to white. About 8 seconds, once per visit, tap anywhere to skip, and turned off for people who set their phone to reduce motion.

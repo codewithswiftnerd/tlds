@@ -1,6 +1,7 @@
 import { addDoc, collection, deleteDoc, doc, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { sortedQuery } from '../utils/sortedQuery';
-import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
+import { deleteObject, ref } from 'firebase/storage';
+import { deleteFromDrive, uploadToDrive } from './driveStorage';
 import { db, storage } from './firebase';
 import { postFeed } from './feed';
 import { notifyMember } from './notifications';
@@ -17,13 +18,8 @@ export const allQuery = () => query(col(), orderBy('createdAt', 'desc'));
 export async function submitTestimony(profile, { title, body, category, file }, onProgress) {
   let media = {};
   if (file) {
-    const path = `testimonies/${profile.uid}/${Date.now()}_${file.name.replace(/[^\w.-]/g, '_')}`;
-    const r = ref(storage, path);
-    await new Promise((res, rej) => {
-      const t = uploadBytesResumable(r, file, { contentType: file.type });
-      t.on('state_changed', (s) => onProgress?.(Math.round((s.bytesTransferred / s.totalBytes) * 100)), rej, res);
-    });
-    media = { mediaUrl: await getDownloadURL(r), storagePath: path, mediaType: file.type.startsWith('video') ? 'video' : 'audio' };
+    const up = await uploadToDrive(file, { kind: 'testimony', name: `${profile.name || 'member'} - ${title || 'testimony'} - ${file.name}`, mimeType: file.type, onProgress });
+    media = { mediaUrl: up.url, driveId: up.id, mediaType: file.type.startsWith('video') ? 'video' : 'audio' };
   }
   try {
     await addDoc(col(), {
@@ -31,7 +27,7 @@ export async function submitTestimony(profile, { title, body, category, file }, 
       status: 'pending', createdAt: serverTimestamp(), ...media,
     });
   } catch (e) {
-    if (media.storagePath) await deleteObject(ref(storage, media.storagePath)).catch(() => {});
+    if (media.driveId) await deleteFromDrive(media.driveId).catch(() => {});
     throw e;
   }
 }
@@ -48,6 +44,7 @@ export async function reviewTestimony(t, admin, status, rejectReason = '', { ann
 }
 
 export async function deleteTestimony(t) {
+  if (t.driveId) await deleteFromDrive(t.driveId).catch((e) => console.warn('Could not delete the Drive file', e));
   if (t.storagePath) await deleteObject(ref(storage, t.storagePath)).catch(() => {});
   await deleteDoc(doc(db, 'testimonies', t.id));
 }

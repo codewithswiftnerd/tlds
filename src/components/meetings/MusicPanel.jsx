@@ -3,7 +3,8 @@ import { Pause, Play, Repeat, RotateCcw, RotateCw, Square, Trash2, Volume2, Volu
 import { PanelShell } from './Panels';
 import { useQuery } from '../../hooks/useQuery';
 import { useToast } from '../../context/ToastContext';
-import { addTrack, checkAudioUrl, deleteTrack, libraryQuery } from '../../services/music';
+import { driveErrorMessage } from '../../services/driveStorage';
+import { addTrack, checkAudioUrl, deleteTrack, libraryQuery, normalizeAudioUrl, titleFromUrl } from '../../services/music';
 
 function AddTrack({ profile }) {
   const toast = useToast();
@@ -21,17 +22,40 @@ function AddTrack({ profile }) {
     setErr(''); setFile(f || null);
     if (f && !title) setTitle(f.name.replace(/\.[^.]+$/, ''));
   };
+  const reset = () => { setTitle(''); setUrl(''); setFile(null); setErr(''); setProgress(null); };
+  const onUrl = (v) => {
+    setUrl(v); setErr('');
+    if (!title.trim()) { const t = titleFromUrl(normalizeAudioUrl(v)); if (t) setTitle(t); }
+  };
   const submit = async (e) => {
     e.preventDefault(); setErr('');
-    if (!file && !/^https:\/\//i.test(url.trim())) { setErr('Choose a file, or paste a link that starts with https://'); return; }
+    const link = file ? '' : normalizeAudioUrl(url);
+    if (!file && !/^https:\/\/\S+$/i.test(link)) { setErr('Choose a file, or paste a link that starts with https://'); return; }
+    if (!file && /(youtube\.com|youtu\.be|spotify\.com|audiomack\.com|boomplay\.com|soundcloud\.com|music\.apple\.com)/i.test(link)) {
+      setErr('Song pages from YouTube, Spotify, Audiomack, Boomplay, SoundCloud or Apple Music cannot be played here. Upload the audio file instead, or use a direct link that ends in .mp3 or similar.');
+      return;
+    }
     setProgress(0);
+    if (!file) {
+      try { await checkAudioUrl(link); }
+      catch (x) {
+        console.error(x);
+        setErr(x.message === 'timeout'
+          ? 'The link took too long to load. Check your internet connection and try again, or upload the file instead.'
+          : 'That link is not a direct audio file. YouTube, Spotify and other song pages will not work. For Google Drive, set sharing to "Anyone with the link". Otherwise use a link that ends in .mp3 or similar, or upload the file.');
+        setProgress(null);
+        return;
+      }
+    }
     try {
-      if (!file) await checkAudioUrl(url.trim());
-      await addTrack(profile, { title: title.trim(), file, url: url.trim() }, setProgress);
-      setTitle(''); setUrl(''); setFile(null); setOpen(false); toast('Added to the music library.', 'success');
+      await addTrack(profile, { title: title.trim(), file, url: link }, setProgress);
+      reset(); setOpen(false); toast('Added to the music library.', 'success');
     } catch (x) {
       console.error(x);
-      setErr(file ? 'Could not upload the file.' : 'That link is not a direct audio file. YouTube, Spotify and other song pages will not work; use a link that ends in .mp3 or similar.');
+      setErr(x?.code === 'permission-denied' || x?.code === 'drive/forbidden'
+        ? 'You do not have permission to add songs. Only hosts and admins can.'
+        : x?.code?.startsWith('drive/') ? driveErrorMessage(x)
+        : file ? 'Could not upload the file. Check your connection and try again.' : 'Could not save the song. Check your connection and try again.');
     }
     setProgress(null);
   };
@@ -42,10 +66,11 @@ function AddTrack({ profile }) {
       <input required placeholder="Song title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} aria-label="Song title" />
       <label className="muted small">Upload a file<input type="file" accept="audio/*" onChange={pick} /></label>
       <span className="muted small center-text">or</span>
-      <input placeholder="Paste a direct audio link (https://…mp3)" value={url} onChange={(e) => setUrl(e.target.value)} disabled={!!file} aria-label="Audio link" />
+      <input type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Paste a direct audio link (https://…mp3)" value={url} onChange={(e) => onUrl(e.target.value)} disabled={!!file || progress !== null} aria-label="Audio link" />
       {err && <p className="error-note dark" role="alert">{err}</p>}
       {progress !== null && file && <div className="progress"><i style={{ width: `${progress}%` }} /></div>}
-      <div className="row gap"><button className="btn primary" disabled={progress !== null}>{progress !== null ? 'Adding…' : 'Add'}</button><button type="button" className="btn-dark" onClick={() => setOpen(false)}>Cancel</button></div>
+      {progress !== null && !file && <p className="muted small">Checking the link…</p>}
+      <div className="row gap"><button className="btn primary" disabled={progress !== null}>{progress !== null ? 'Adding…' : 'Add'}</button><button type="button" className="btn-dark" onClick={() => { reset(); setOpen(false); }} disabled={progress !== null}>Cancel</button></div>
     </form>
   );
 }

@@ -7,6 +7,7 @@ import { approvedQuery, deleteTestimony, mineQuery, submitTestimony, TESTIMONY_C
 import { Empty, ErrorNote, ListSkeleton, PageHead } from '../components/common/States';
 import TestimonyItem from '../components/testimonies/TestimonyItem';
 import Modal from '../components/common/Modal';
+import { explainError } from '../utils/errors';
 
 function ShareModal({ onClose }) {
   const { profile } = useAuth();
@@ -27,7 +28,7 @@ function ShareModal({ onClose }) {
       await submitTestimony(profile, { ...f, title: f.title.trim(), body: f.body.trim() }, setProgress);
       toast('Thank you for sharing. An administrator will review it before it is published.', 'success');
       onClose();
-    } catch (x) { console.error(x); setErr('Could not submit your testimony. Please try again.'); setProgress(null); }
+    } catch (x) { console.error(x); setErr(`Could not submit your testimony. ${x?.code?.startsWith('drive/') ? explainError(x) : 'Please try again.'}`); setProgress(null); }
   };
   return (
     <Modal title="Share your testimony" onClose={onClose} wide>

@@ -7,6 +7,7 @@ import { PageHead } from '../components/common/States';
 import Avatar from '../components/common/Avatar';
 import InstallApp from '../components/common/InstallApp';
 import { fmtDate } from '../utils/format';
+import PasswordInput from '../components/common/PasswordInput';
 
 export default function Profile() {
   const { profile } = useAuth();
@@ -41,8 +42,8 @@ export default function Profile() {
       </form>
       <form className="form" onSubmit={pass}>
         <h2 className="sec">Change password</h2>
-        <div className="two"><label>Current password<input type="password" autoComplete="current-password" required value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></label>
-          <label>New password<input type="password" autoComplete="new-password" required value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></label></div>
+        <div className="two"><label>Current password<PasswordInput autoComplete="current-password" required value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></label>
+          <label>New password<PasswordInput autoComplete="new-password" required value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></label></div>
         <button className="btn">Update password</button>
       </form>
       <InstallApp />

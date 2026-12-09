@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { downloadIcs, endMeeting, meetingLink } from '../../services/meetings';
 import { fmtDate, fmtDateTime, toDate } from '../../utils/format';
+import Modal from '../common/Modal';
 
 function startsIn(ts) {
   const d = toDate(ts);
@@ -22,6 +23,7 @@ export default function MeetingRow({ m, onCancel, onEdit }) {
   const toast = useToast();
   const { profile, isAdmin, canHost } = useAuth();
   const [, tick] = useState(0);
+  const [bigFlyer, setBigFlyer] = useState(false);
   useEffect(() => { const i = setInterval(() => tick((n) => n + 1), 60000); return () => clearInterval(i); }, []);
   const live = m.status === 'live';
   const ended = m.status === 'ended';
@@ -34,7 +36,12 @@ export default function MeetingRow({ m, onCancel, onEdit }) {
     try { await endMeeting(m.id); toast('Meeting ended.'); } catch { toast('Could not end the meeting.', 'error'); }
   };
   return (
-    <li className="row-item">
+    <li className={`row-item ${m.flyer?.url ? 'has-flyer' : ''}`}>
+      {m.flyer?.url && (
+        <button type="button" className="meeting-flyer" onClick={() => setBigFlyer(true)} aria-label={`View the flyer for ${m.title}`}>
+          <img src={m.flyer.url} alt={`${m.title} flyer`} loading="lazy" />
+        </button>
+      )}
       <div className="row-main">
         <div className="row-title">
           {live && <span className="live-tag"><Radio size={12} /> Live</span>}
@@ -57,6 +64,11 @@ export default function MeetingRow({ m, onCancel, onEdit }) {
         {scheduled && canHost && mine && onEdit && <button className="icon-btn" onClick={() => onEdit(m)} aria-label={`Edit ${m.title}`} title="Edit"><Pencil size={16} /></button>}
         {scheduled && canHost && mine && onCancel && <button className="btn ghost sm" onClick={() => onCancel(m)}>Cancel</button>}
       </div>
+      {bigFlyer && (
+        <Modal title={m.title} onClose={() => setBigFlyer(false)} wide>
+          <img className="flyer-full" src={m.flyer.url} alt={`${m.title} flyer`} />
+        </Modal>
+      )}
     </li>
   );
 }

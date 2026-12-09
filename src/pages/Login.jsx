@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { friendlyAuthError, login, resetPassword } from '../services/auth';
+import PasswordInput from '../components/common/PasswordInput';
 
 export function AuthShell({ title, sub, children }) {
   return (
@@ -50,7 +51,7 @@ export default function Login() {
     <AuthShell title={forgot ? 'Reset your password' : 'Welcome back'} sub={forgot ? 'Enter your email and we will send a reset link.' : loc.state?.from?.startsWith('/meetings/') ? 'Sign in to join the meeting.' : 'Sign in to your TLDS account.'}>
       <form onSubmit={submit} className="form">
         <label>Email<input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        {!forgot && <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>}
+        {!forgot && <label>Password<PasswordInput autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>}
         {msg.text && <p className={msg.type === 'err' ? 'error-note' : 'ok-note'} role="alert">{msg.text}</p>}
         <button className="btn primary lg" disabled={busy}>{busy ? 'Please wait…' : forgot ? 'Send reset link' : 'Sign in'}</button>
       </form>

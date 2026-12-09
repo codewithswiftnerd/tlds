@@ -136,7 +136,7 @@ export default function Admin() {
       {tab === 'Meetings' && <Simple q={() => query(collection(db, 'meetings'), orderBy('createdAt', 'desc'))} render={(m) => (
         <li key={m.id} className="row-item"><div className="row-main"><strong>{m.title}</strong><p className="muted small">{m.status} · {m.hostName} · {m.scheduledFor ? fmtDateTime(m.scheduledFor) : fmtDate(m.createdAt)}</p></div>
           <div className="row-actions">{m.status === 'live' && <button className="btn sm" onClick={() => act(() => endMeeting(m.id), 'Meeting ended.')}>End</button>}
-            <button className="btn ghost sm danger-text" onClick={() => window.confirm(`Delete "${m.title}"?`) && act(() => deleteMeeting(m.id), 'Meeting deleted.')}>Delete</button></div></li>
+            <button className="btn ghost sm danger-text" onClick={() => window.confirm(`Delete "${m.title}"?`) && act(() => deleteMeeting(m.id, m), 'Meeting deleted.')}>Delete</button></div></li>
       )} />}
       {tab === 'Announcements' && <Simple q={announcementsQuery} render={(a) => (
         <li key={a.id} className="row-item"><div className="row-main"><strong>{a.title}</strong><p className="muted small">{a.category} · {fmtDate(a.createdAt)}{a.pinned ? ' · pinned' : ''}</p></div>

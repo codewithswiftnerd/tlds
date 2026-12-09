@@ -7,6 +7,7 @@ import { announcementsQuery, CATEGORIES, deleteAnnouncement, removeAttachment, s
 import { Empty, ErrorNote, ListSkeleton, PageHead } from '../components/common/States';
 import AnnouncementItem from '../components/announcements/AnnouncementItem';
 import Modal from '../components/common/Modal';
+import PhotoPicker, { shrinkImage } from '../components/common/PhotoPicker';
 import { explainError, withTimeout } from '../utils/errors';
 
 const toLocalInput = (d) => (d ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
@@ -19,6 +20,7 @@ function Editor({ existing, onClose }) {
     pinned: !!existing?.pinned, publishAt: existing?.publishAt ? toLocalInput(existing.publishAt.toDate()) : '',
   });
   const [image, setImage] = useState(null);
+  const [keepImage, setKeepImage] = useState(true);
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const [current, setCurrent] = useState(existing);
@@ -27,7 +29,7 @@ function Editor({ existing, onClose }) {
     e.preventDefault(); setBusy(true);
     try {
       // Never leave the button spinning: if the server has not confirmed within 45 s, say so.
-      await withTimeout(saveAnnouncement(profile, current, { ...f, publishAt: f.publishAt ? new Date(f.publishAt) : null, image, files }), 45000);
+      await withTimeout(saveAnnouncement(profile, current, { ...f, publishAt: f.publishAt ? new Date(f.publishAt) : null, image: image ? await shrinkImage(image) : null, removeImage: !image && !keepImage, files }), image || files?.length ? 10 * 60 * 1000 : 45000);
       toast(existing ? 'Announcement updated.' : 'Announcement published.', 'success');
       onClose();
     } catch (err) { console.error('announcement save failed', err?.code, err); toast(`Could not save the announcement. ${explainError(err)}`, 'error'); setBusy(false); }
@@ -47,7 +49,7 @@ function Editor({ existing, onClose }) {
           <label>Publish at (optional)<input type="datetime-local" value={f.publishAt} onChange={(e) => setF({ ...f, publishAt: e.target.value })} /></label>
         </div>
         <label className="check"><input type="checkbox" checked={f.pinned} onChange={(e) => setF({ ...f, pinned: e.target.checked })} /> Pin to the top</label>
-        <label>Image<input type="file" accept="image/*" onChange={(e) => setImage(e.target.files[0] || null)} /></label>
+        <PhotoPicker label="Picture or flyer (optional)" hint="Tap to add a picture or flyer" value={image || (keepImage ? current?.image : null)} onChange={(f) => { setImage(f); if (!f) setKeepImage(false); }} />
         <label>Attachments<input type="file" multiple onChange={(e) => setFiles([...e.target.files])} /></label>
         {current?.attachments?.length > 0 && (
           <ul className="attachments">{current.attachments.map((a) => <li key={a.path}>{a.name} <button type="button" className="link" onClick={() => dropFile(a.path)}>remove</button></li>)}</ul>
