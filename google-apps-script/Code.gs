@@ -230,7 +230,12 @@ function plain_(v) {
 
 function config_() {
   var p = PropertiesService.getScriptProperties();
-  return { apiKey: p.getProperty('FIREBASE_API_KEY'), projectId: p.getProperty('FIREBASE_PROJECT_ID'), folderId: p.getProperty('DRIVE_FOLDER_ID') };
+  var clean = function (v) { return String(v || '').trim(); };
+  // Accept either the folder ID or the whole folder link (".../folders/<ID>?usp=sharing").
+  var folder = clean(p.getProperty('DRIVE_FOLDER_ID'));
+  var m = folder.match(/folders\/([\w-]+)/) || folder.match(/[?&]id=([\w-]+)/);
+  if (m) folder = m[1];
+  return { apiKey: clean(p.getProperty('FIREBASE_API_KEY')), projectId: clean(p.getProperty('FIREBASE_PROJECT_ID')), folderId: folder };
 }
 
 /** "Recordings", "Music"... inside the main folder; created the first time they are needed. */
@@ -265,8 +270,15 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 /** Run this once from the editor (Run -> authorize) to give the script access to Drive and test the setup. */
 function testSetup() {
   var c = config_();
-  console.log('API key set: ' + !!c.apiKey + ', project: ' + c.projectId + ', folder: ' + c.folderId);
-  console.log('Folder name: ' + DriveApp.getFolderById(c.folderId).getName());
+  console.log('Running as: ' + Session.getEffectiveUser().getEmail());
+  console.log('API key set: ' + !!c.apiKey + ', project: ' + c.projectId + ', folder ID: ' + c.folderId);
+  if (!c.apiKey || !c.projectId || !c.folderId) throw new Error('A script property is missing. Add FIREBASE_API_KEY, FIREBASE_PROJECT_ID and DRIVE_FOLDER_ID.');
+  var check = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + c.apiKey, { method: 'post', contentType: 'application/json', payload: '{}', muteHttpExceptions: true });
+  if (/API_KEY_INVALID|API key not valid/i.test(check.getContentText())) throw new Error('FIREBASE_API_KEY is wrong. Copy it again from .env (VITE_FIREBASE_API_KEY).');
+  var folder;
+  try { folder = DriveApp.getFolderById(c.folderId); }
+  catch (e) { throw new Error('Cannot open the Drive folder. Check DRIVE_FOLDER_ID, and that the folder belongs to ' + Session.getEffectiveUser().getEmail() + '.'); }
+  console.log('Folder name: ' + folder.getName() + ' (owner: ' + (folder.getOwner() ? folder.getOwner().getEmail() : 'shared drive') + ')');
   ['Recordings', 'Music', 'Testimonies', 'Announcements', 'Meeting flyers'].forEach(function (n) { console.log(n + ' folder: ' + subfolder_(n)); });
   console.log('All good. Now deploy as a Web app.');
 }

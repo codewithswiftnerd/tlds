@@ -28,7 +28,7 @@ The script creates `Recordings`, `Music`, `Testimonies`, `Announcements` and `Me
 |---|---|
 | `FIREBASE_API_KEY` | the `VITE_FIREBASE_API_KEY` value from your `.env` |
 | `FIREBASE_PROJECT_ID` | the `VITE_FIREBASE_PROJECT_ID` value from your `.env` |
-| `DRIVE_FOLDER_ID` | the folder ID from step 1 |
+| `DRIVE_FOLDER_ID` | the folder ID from step 1 (the whole folder link also works) |
 
 3. Click **Save script properties**.
 
@@ -50,10 +50,12 @@ To check it, open that URL in your browser. You should see `{"ok":true,"service"
 
 ## 6. Connect the app
 
-1. In your project's `.env`, set:
-   `VITE_DRIVE_SCRIPT_URL=https://script.google.com/macros/s/.../exec`
-2. In **Netlify → Site configuration → Environment variables**, add the same `VITE_DRIVE_SCRIPT_URL` with the same value.
-3. Push to GitHub, or in Netlify use **Deploys → Trigger deploy → Clear cache and deploy site**.
+1. Open `src/config.js` in VS Code.
+2. Paste the Web app URL between the quotes:
+   `export const DRIVE_SCRIPT_URL = 'https://script.google.com/macros/s/.../exec';`
+3. Save, then push to GitHub (`git add .`, `git commit -m "Drive link"`, `git push`). Netlify rebuilds by itself.
+
+The link is not a secret, so it is fine in the code. If a `VITE_DRIVE_SCRIPT_URL` variable exists on Netlify, it is used instead, so either delete that variable or make sure it holds the same link.
 
 ## If you change the script later
 
@@ -70,5 +72,5 @@ Repeat steps 1–6 while signed in to the church's Google account, then update `
 - **Who can delete:** the person who uploaded the file, or an admin.
 - **Large files** go up in 8 MB pieces. If the connection drops, the upload carries on from where it stopped.
 - **Old files:** anything already saved in Firebase Storage keeps its old link, and deleting it still works.
-- **If uploads say "not set up yet":** `VITE_DRIVE_SCRIPT_URL` is missing in Netlify, or the site was not redeployed after you added it.
+- **If uploads say "not set up yet":** the link in `src/config.js` is empty, or the new version was not pushed and deployed yet.
 - **If uploads say "not allowed":** the person's role is not allowed to upload that kind of file, or the Script properties are wrong (step 3).

@@ -1,10 +1,11 @@
 import { auth } from './firebase';
+import { DRIVE_SCRIPT_URL } from '../config';
 
 /**
  * File storage on Google Drive, through the TLDS Google Apps Script (see google-apps-script/Code.gs).
  * Replaces Firebase Storage, which needs the paid Blaze plan.
  */
-const ENDPOINT = import.meta.env.VITE_DRIVE_SCRIPT_URL;
+const ENDPOINT = String(import.meta.env.VITE_DRIVE_SCRIPT_URL || DRIVE_SCRIPT_URL || '').trim();
 const CHUNK = 8 * 1024 * 1024; // 8 MB; must match the script (multiple of 256 KB)
 const FATAL = new Set(['drive/not-configured', 'drive/unauthenticated', 'drive/forbidden', 'drive/too-large', 'drive/bad-type', 'drive/full', 'drive/bad-request', 'drive/expired']);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -20,7 +21,8 @@ export const driveLinks = (id) => ({
 });
 
 async function call(body, timeoutMs = 90 * 1000) {
-  if (!ENDPOINT) throw err('drive/not-configured', 'File storage is not set up yet (VITE_DRIVE_SCRIPT_URL is missing).');
+  if (ENDPOINT && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(ENDPOINT)) throw err('drive/not-configured', 'The storage script link is wrong. It must look like https://script.google.com/macros/s/.../exec');
+  if (!ENDPOINT) throw err('drive/not-configured', 'File storage is not set up yet: the script link is missing (src/config.js).');
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -89,7 +91,7 @@ export async function deleteFromDrive(id) {
 /** Plain-words reason for a failed upload. */
 export function driveErrorMessage(e) {
   switch (e?.code) {
-    case 'drive/not-configured': return 'File storage is not set up yet. An admin needs to finish the Google Drive setup.';
+    case 'drive/not-configured': return `${e.message} An admin needs to finish the Google Drive setup.`;
     case 'drive/forbidden': return e.message || 'Your account is not allowed to upload this.';
     case 'drive/unauthenticated': return 'Your login has expired. Please sign out and sign in again.';
     case 'drive/full': return 'The Google Drive used for storage is full. Tell an admin.';

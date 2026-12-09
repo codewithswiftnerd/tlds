@@ -1,3 +1,9 @@
+## Easier Drive setup
+
+- The script link now lives in `src/config.js` (pushed with the code), so Netlify environment variables are no longer needed. A Netlify `VITE_DRIVE_SCRIPT_URL`, if present, still takes priority.
+- Clear error when the link is not a proper `/exec` script link.
+- The Apps Script accepts the whole Drive folder link in `DRIVE_FOLDER_ID` and ignores stray spaces; `testSetup` now checks the API key and folder, and says which Google account it runs as.
+
 ## Flyers for meetings and pictures for announcements
 
 - Schedule / edit meeting: a big "Tap to add the meeting flyer" box with a preview, Change and Remove. Weekly series share one flyer.
