@@ -57,6 +57,21 @@ To check it, open that URL in your browser. You should see `{"ok":true,"service"
 
 The link is not a secret, so it is fine in the code. If a `VITE_DRIVE_SCRIPT_URL` variable exists on Netlify, it is used instead, so either delete that variable or make sure it holds the same link.
 
+## 7. Playback key (so files play in the app's own player)
+
+Google Drive does not always let other websites stream its files. Without this key the app falls back to Google Drive's own player, which works but has no speed control and cannot play background music in meetings. With the key, everything plays in the app's player.
+
+1. Open [console.cloud.google.com](https://console.cloud.google.com) and pick the project **tdls-6190e** at the top.
+2. Go to **APIs & Services -> Library**, search **Google Drive API**, open it and click **Enable**.
+3. Go to **APIs & Services -> Credentials -> Create credentials -> API key**. Copy the key.
+4. Click the new key to edit it:
+   - **Application restrictions:** Websites -> add `https://tldschool.netlify.app/*`
+   - **API restrictions:** Restrict key -> tick **Google Drive API** only
+   - **Save**
+5. Paste the key between the quotes in `src/config.media.js`, save, and push.
+
+The key can only read files that are already shared as "anyone with the link", and only from your site, so it is safe in the code.
+
 ## If you change the script later
 
 Use **Deploy → Manage deployments → pencil icon → Version: New version → Deploy**. That keeps the same URL. If you choose "New deployment" instead you get a new URL, and you must update `VITE_DRIVE_SCRIPT_URL` again.

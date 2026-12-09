@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { writeMusicState } from '../services/music';
+import { playUrl } from '../services/driveStorage';
 
 /**
  * Shared background music. The host/moderators write one small record (track, playing, position, start time);
@@ -33,7 +34,8 @@ export function useMusic({ meetingId, uid, enabled, serverNow, activeUid, canMod
     const a = audioRef.current, s = cur.current;
     if (!a) return;
     if (!s?.url) { a.pause(); if (a.getAttribute('src')) { a.removeAttribute('src'); a.load(); } return; }
-    if (a.getAttribute('src') !== s.url) a.src = s.url;
+    const src = playUrl(s.url);
+    if (a.getAttribute('src') !== src) a.src = src;
     a.loop = !!s.loop;
     let t = position();
     if (s.loop && a.duration) t %= a.duration;

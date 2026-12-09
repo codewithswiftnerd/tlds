@@ -1,5 +1,6 @@
 import { auth } from './firebase';
 import { DRIVE_SCRIPT_URL } from '../config';
+import { DRIVE_API_KEY } from '../config.media';
 
 /**
  * File storage on Google Drive, through the TLDS Google Apps Script (see google-apps-script/Code.gs).
@@ -13,12 +14,36 @@ const err = (code, message) => Object.assign(new Error(message), { code });
 
 export const driveConfigured = () => !!ENDPOINT;
 
-/** Links for a Drive file: media for <audio>/<video>, image for <img>, view to open it in Drive. */
+const API_KEY = String(import.meta.env.VITE_DRIVE_API_KEY || DRIVE_API_KEY || '').trim();
+
+/** Links for a Drive file: media for <audio>/<video>, image for <img>, view to open it in Drive, preview to embed Drive's player. */
 export const driveLinks = (id) => ({
   media: `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`,
   image: `https://lh3.googleusercontent.com/d/${id}`,
   view: `https://drive.google.com/file/d/${id}/view`,
+  preview: `https://drive.google.com/file/d/${id}/preview`,
 });
+
+/** The Drive file ID of a stored item, from its driveId or from a Drive link. */
+export function driveIdOf(itemOrUrl) {
+  if (!itemOrUrl) return '';
+  if (typeof itemOrUrl === 'object' && itemOrUrl.driveId) return itemOrUrl.driveId;
+  const url = typeof itemOrUrl === 'string' ? itemOrUrl : itemOrUrl.url || itemOrUrl.mediaUrl || '';
+  if (!/drive\.google\.com|drive\.usercontent\.google\.com|googleapis\.com\/drive/.test(url)) return '';
+  return url.match(/[?&]id=([\w-]+)/)?.[1] || url.match(/\/d\/([\w-]+)/)?.[1] || url.match(/\/files\/([\w-]+)/)?.[1] || '';
+}
+
+/**
+ * The address the app should play a file from. Drive files go through the official Drive API when a key is set
+ * (supports seeking and works inside the app's own player); everything else plays from its stored link.
+ */
+export function playUrl(itemOrUrl) {
+  const id = driveIdOf(itemOrUrl);
+  const fallback = typeof itemOrUrl === 'string' ? itemOrUrl : itemOrUrl?.url || itemOrUrl?.mediaUrl || '';
+  if (id && API_KEY) return `https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(API_KEY)}`;
+  return fallback;
+}
+export const hasDriveApiKey = () => !!API_KEY;
 
 async function call(body, timeoutMs = 90 * 1000) {
   if (ENDPOINT && !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(ENDPOINT)) throw err('drive/not-configured', 'The storage script link is wrong. It must look like https://script.google.com/macros/s/.../exec');

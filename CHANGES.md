@@ -1,3 +1,9 @@
+## Playback from Google Drive
+
+- Recordings and testimonies that Google Drive will not stream into the app now open in Google Drive's own player instead of showing an error, with an "Open in Google Drive" link.
+- Optional playback key (`src/config.media.js`): with a Google Drive API key, recordings, testimonies and meeting music play in the app's own player with seeking, speed and background music.
+- "You are offline" message when the phone has no connection.
+
 ## Easier Drive setup
 
 - The script link now lives in `src/config.js` (pushed with the code), so Netlify environment variables are no longer needed. A Netlify `VITE_DRIVE_SCRIPT_URL`, if present, still takes priority.
