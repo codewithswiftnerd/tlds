@@ -294,3 +294,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.2; le
 /* Google Drive's player, used as a fallback */
 .drive-preview { display: grid; gap: 6px; margin: 8px 0; } .drive-preview iframe { width: 100%; border: 0; border-radius: var(--r); background: #0f1f17; }
 .drive-preview.audio iframe { height: 120px; } .drive-preview.video iframe { aspect-ratio: 16 / 9; height: auto; }
+
+/* Meeting header: Invite and Minimize */
+.head-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; background: #22302a; color: #e6efe9; font-size: 13px; font-weight: 600; flex: none; }
+.head-btn:hover { background: #2c3d35; } .head-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+@media (max-width: 560px) { .head-btn { width: 34px; padding: 0; justify-content: center; } .head-btn span { display: none; } }

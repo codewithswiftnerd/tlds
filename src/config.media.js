@@ -4,4 +4,4 @@
  * Without it, the app falls back to Google Drive's built-in player (no speed control, no background music).
  * It is safe to keep in the code: restrict the key to the Google Drive API and to your site's address.
  */
-export const DRIVE_API_KEY = '';
+export const DRIVE_API_KEY = 'AIzaSyDB7LcPouEevBjd_0ILIkgN_x1Alju8dQ8';

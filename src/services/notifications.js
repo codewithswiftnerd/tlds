@@ -3,6 +3,10 @@ import { sortedQuery } from '../utils/sortedQuery';
 import { getToken, getMessaging, isSupported, onMessage } from 'firebase/messaging';
 import { db, firebaseConfig, app } from './firebase';
 import { writeFeed } from './feed';
+import { triggerPush } from './pushTrigger';
+import { FIREBASE_VAPID_KEY } from '../config.push';
+
+const VAPID = String(import.meta.env.VITE_FIREBASE_VAPID_KEY || FIREBASE_VAPID_KEY || '').trim();
 
 /** Personal notifications (e.g. "your testimony was published"). Community news lives in the feed (services/feed.js). */
 export const notificationsQuery = (uid, n = 40) =>
@@ -22,10 +26,12 @@ export const savePrefs = (uid, notifPrefs) => updateDoc(doc(db, 'users', uid), {
 
 /** Admin only (rules): a notification for one member. */
 export const notifyMember = (userId, { type, title, body = '', link = '/' }) =>
-  addDoc(collection(db, 'notifications'), { userId, type, title, body, link, read: false, createdAt: serverTimestamp() });
+  addDoc(collection(db, 'notifications'), { userId, type, title, body, link, read: false, createdAt: serverTimestamp() })
+    .then((ref) => { triggerPush({ notificationId: ref.id }); return ref; });
 
 /** Admin message to every member (in-app for everyone; phone push too when Cloud Functions are deployed). */
-export const broadcast = (profile, title, body) => writeFeed(profile, { type: 'admin', title, body, link: '/notifications' });
+export const broadcast = (profile, title, body) => writeFeed(profile, { type: 'admin', title, body, link: '/notifications' })
+  .then((ref) => { triggerPush({ feedId: ref.id }); return ref; });
 
 export const NOTIF_TYPES = {
   announcements: 'New announcements',
@@ -38,7 +44,7 @@ export const NOTIF_TYPES = {
 // ── Device alerts ─────────────────────────────────────────────
 export const alertsSupported = () => typeof window !== 'undefined' && 'Notification' in window;
 export const pushSupported = async () => alertsSupported() && 'serviceWorker' in navigator && (await isSupported().catch(() => false));
-const pushConfigured = () => !!import.meta.env.VITE_FIREBASE_VAPID_KEY;
+const pushConfigured = () => !!VAPID;
 
 async function swRegistration() {
   const params = new URLSearchParams({
@@ -50,7 +56,7 @@ async function swRegistration() {
 
 async function getPushToken() {
   const reg = await swRegistration();
-  return getToken(getMessaging(app), { vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY, serviceWorkerRegistration: reg });
+  return getToken(getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg });
 }
 
 /**

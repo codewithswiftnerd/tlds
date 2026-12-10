@@ -1,5 +1,6 @@
 import { addDoc, collection, limit, orderBy, query, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db } from './firebase';
+import { triggerPush } from './pushTrigger';
 
 /**
  * Community activity feed: one document per event (new announcement, meeting live, new recording...).
@@ -20,4 +21,10 @@ export function writeFeed(profile, { type, title, body = '', link = '/', refId =
   });
 }
 /** Best effort: a failed feed write must never break the action that caused it. */
-export const postFeed = (profile, item) => writeFeed(profile, item).catch((e) => { console.warn('feed write failed', e?.code || e); });
+export const postFeed = (profile, item) => writeFeed(profile, item)
+  .then((ref) => {
+    // Phone push for everyone (announcements scheduled for later are sent by the 5-minute job when their time comes).
+    if (!item.visibleAt || item.visibleAt.getTime() <= Date.now() + 60000) triggerPush({ feedId: ref.id });
+    return ref;
+  })
+  .catch((e) => { console.warn('feed write failed', e?.code || e); });

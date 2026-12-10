@@ -61,7 +61,7 @@ The link is not a secret, so it is fine in the code. If a `VITE_DRIVE_SCRIPT_URL
 
 Google Drive does not always let other websites stream its files. Without this key the app falls back to Google Drive's own player, which works but has no speed control and cannot play background music in meetings. With the key, everything plays in the app's player.
 
-1. Open [console.cloud.google.com](https://console.cloud.google.com) and pick the firebase project at the top.
+1. Open [console.cloud.google.com](https://console.cloud.google.com) and pick your Firebase project at the top (the same name as `VITE_FIREBASE_PROJECT_ID` in `.env`).
 2. Go to **APIs & Services -> Library**, search **Google Drive API**, open it and click **Enable**.
 3. Go to **APIs & Services -> Credentials -> Create credentials -> API key**. Copy the key.
 4. Click the new key to edit it:

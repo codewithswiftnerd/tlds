@@ -1,3 +1,10 @@
+## Minimize, Invite, and free phone notifications
+
+- Meeting: **Minimize** button (top right) opens a small floating window (picture-in-picture) with the speaker or presenter, so members can use other apps and keep listening. Chrome on Android/desktop; elsewhere the sound keeps playing in the background.
+- Meeting: **Invite** button (top right) shares the live meeting link to WhatsApp, Telegram, etc., or copies it.
+- Phone push without Blaze: Netlify functions `notify` (sends the alert right after a meeting goes live, an announcement/recording/testimony is posted, or an admin message) and `meetingReminders` (every 5 minutes: "starting in 15 minutes" reminders, plus any alert the app could not send). Uses the Firebase service account (Netlify variables FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY) and Firebase Cloud Messaging. Members' notification preferences are respected; dead phone tokens are cleaned up.
+- Web Push key now lives in `src/config.push.js`.
+
 ## Playback from Google Drive
 
 - Recordings and testimonies that Google Drive will not stream into the app now open in Google Drive's own player instead of showing an error, with an "Open in Google Drive" link.

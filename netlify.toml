@@ -10,6 +10,10 @@
   node_bundler = "esbuild"
   included_files = ["netlify/lib/**"]
 
+# "Starting in 15 minutes" reminders and catch-up alerts, every 5 minutes (free).
+[functions."meetingReminders"]
+  schedule = "*/5 * * * *"
+
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/:splat"

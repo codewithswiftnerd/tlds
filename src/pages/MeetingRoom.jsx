@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Circle, Crown, Download, Users, WifiOff } from 'lucide-react';
+import { Circle, Crown, Download, PictureInPicture2, UserPlus, Users, WifiOff } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
+import { usePip } from '../hooks/usePip';
+import { meetingLink } from '../services/meetings';
 import { useAuth } from '../context/AuthContext';
 import { useMeetingRoom } from '../hooks/useMeetingRoom';
 import { useMusic } from '../hooks/useMusic';
@@ -44,6 +47,8 @@ export default function MeetingRoom() {
   const room = useMeetingRoom(id, user, profile);
   const music = useMusic({ meetingId: id, uid: user.uid, enabled: room.phase === 'joined', serverNow: room.serverNow, activeUid: room.activeUid, canModerate: room.canModerate });
   const [panel, setPanel] = useState(null);
+  const toast = useToast();
+  const pip = usePip(room);
   const [view, setView] = useState('grid');
   const seen = useRef(0);
   const joinedAt = useRef(Date.now());
@@ -77,6 +82,22 @@ export default function MeetingRoom() {
   const startedAt = toDate(meeting.startedAt)?.getTime() || joinedAt.current;
   const close = () => setPanel(null);
   const showRec = room.recording.active || (meeting.recording && room.recorderPresent);
+  const invite = async () => {
+    const link = meetingLink(id);
+    const text = `Join "${room.meeting?.title || 'our meeting'}" live on TLDS LIVE`;
+    try {
+      if (navigator.share) { await navigator.share({ title: room.meeting?.title || 'TLDS LIVE meeting', text, url: link }); return; }
+    } catch (e) { if (e?.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(`${text}: ${link}`); toast('Meeting link copied. Paste it into WhatsApp or Telegram.', 'success'); }
+    catch { window.prompt('Copy this meeting link:', link); }
+  };
+  const minimize = async () => {
+    if (pip.active) { await pip.exit(); return; }
+    if (!pip.supported) { toast('This browser cannot show a floating window. You can still switch apps: the meeting sound keeps playing.', 'info'); return; }
+    try { await pip.enter(); toast('Meeting minimized. Switch to any app: you will still hear everything.', 'success'); }
+    catch { toast('Could not open the floating window. You can still switch apps: the meeting sound keeps playing.', 'info'); }
+  };
+
   return (
     <div className="room">
       <header className="room-head">
@@ -92,6 +113,8 @@ export default function MeetingRoom() {
         {(room.quality === 'poor' || room.quality === 'lost') && <span className="weak-pill" title="Your connection is weak"><WifiOff size={13} /> Weak network</span>}
         {music.state?.url && <button className="music-chip" onClick={() => setPanel('music')} aria-label="Open music panel">&#9835; {music.state.title}{music.state.playing ? '' : ' (paused)'}</button>}
         <span className="grow" />
+        <button className="head-btn" onClick={invite} aria-label="Invite people: share the meeting link" title="Invite"><UserPlus size={17} /><span>Invite</span></button>
+        <button className="head-btn" onClick={minimize} aria-label={pip.active ? 'Return to the full meeting' : 'Minimize: keep the meeting in a small floating window'} title="Minimize" aria-pressed={pip.active}><PictureInPicture2 size={17} /><span>{pip.active ? 'Restore' : 'Minimize'}</span></button>
         <button className="count" onClick={() => setPanel(panel === 'people' ? null : 'people')} aria-label={`${room.participants.length} participants`}><Users size={16} /> {room.participants.length}</button>
       </header>
 
