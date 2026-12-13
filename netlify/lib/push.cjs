@@ -81,7 +81,7 @@ async function listUsers() {
   const out = [];
   let pageToken = "";
   do {
-    const j = await fs(`/users?pageSize=300&mask.fieldPaths=fcmTokens&mask.fieldPaths=notifPrefs&mask.fieldPaths=disabled${pageToken ? `&pageToken=${pageToken}` : ""}`);
+    const j = await fs(`/users?pageSize=300&mask.fieldPaths=fcmTokens&mask.fieldPaths=notifPrefs&mask.fieldPaths=disabled&mask.fieldPaths=email&mask.fieldPaths=name${pageToken ? `&pageToken=${pageToken}` : ""}`);
     for (const d of j?.documents || []) out.push({ id: d.name.split("/").pop(), ...decFields(d.fields || {}) });
     pageToken = j?.nextPageToken || "";
   } while (pageToken);
@@ -141,6 +141,33 @@ async function pushToMembers({ to = null, type, title, body, link, tag, exclude 
   return { devices: jobs.length, sent, removed: [...dead.values()].flat().length };
 }
 
+// ── Email (through the TLDS Google Apps Script, sent from that Google account's Gmail) ──
+// Netlify variables: EMAIL_RELAY_URL (the script's Web app URL) and EMAIL_RELAY_SECRET (same text as the
+// script property EMAIL_SECRET). Members can turn these emails off in Notifications.
+const esc = (t) => String(t || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function emailMembers({ subject, heading, body, link, button = "Open TLDS LIVE", exclude = [] }) {
+  const url = (process.env.EMAIL_RELAY_URL || "").trim(), secret = (process.env.EMAIL_RELAY_SECRET || "").trim();
+  if (!url || !secret) return { email: "not set up" };
+  const to = (await listUsers())
+    .filter((u) => u.disabled !== true && !exclude.includes(u.id) && (u.notifPrefs || {}).meetingEmails !== false && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(u.email || ""))
+    .map((u) => u.email.trim());
+  if (!to.length) return { email: 0 };
+  const href = `${SITE()}${link || "/"}`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1b2a22">
+    <p style="font-size:13px;color:#2f7d55;font-weight:bold;margin:0 0 8px">TLDS LIVE</p>
+    <h2 style="margin:0 0 10px;font-size:20px">${esc(heading || subject)}</h2>
+    <p style="margin:0 0 18px;font-size:15px;line-height:1.5">${esc(body)}</p>
+    <p><a href="${href}" style="background:#145C3A;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold;display:inline-block">${esc(button)}</a></p>
+    <p style="font-size:12px;color:#6b7c72;margin-top:24px">You get this because you are a member of TLDS LIVE. To stop these emails, open the app → Notifications and untick "Email me when a meeting starts".</p></div>`;
+  const res = await fetch(url, {
+    method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "email", secret, to, subject, html, text: `${heading || subject}\n\n${body}\n\n${href}` }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!j.ok) console.warn("email relay failed", res.status, j.error);
+  return { email: j.sent ?? 0, emailSkipped: j.skipped ?? 0, emailError: j.ok ? undefined : j.error || `status ${res.status}` };
+}
+
 /** Sends the push for one community feed item, once. Marks it with pushedAt so it never goes out twice. */
 async function pushFeedItem(id, item) {
   const f = item || await getDoc(`feed/${id}`);
@@ -149,7 +176,15 @@ async function pushFeedItem(id, item) {
   if (visible > Date.now() + 60_000) return { skipped: "scheduled for later" };
   await setFields(`feed/${id}`, { pushedAt: new Date() });
   const result = await pushToMembers({ type: f.type, title: f.title, body: f.body, link: f.link, tag: id, exclude: [f.createdBy] });
-  return { ...result, feed: id };
+  // A meeting has started: email members too.
+  let mail = {};
+  if (f.type === "meetings" && /^Live now/i.test(f.title || "")) {
+    mail = await emailMembers({
+      subject: f.title, heading: f.title.replace(/^Live now:\s*/i, "") + " has started",
+      body: `${f.body || "A meeting"} is live now on TLDS LIVE. Tap the button to join.`, link: f.link, button: "Join the meeting", exclude: [f.createdBy],
+    }).catch((e) => ({ emailError: e.message }));
+  }
+  return { ...result, ...mail, feed: id };
 }
 
-module.exports = { account, accessToken, getDoc, setFields, query, listUsers, pushToMembers, pushFeedItem };
+module.exports = { account, accessToken, getDoc, setFields, query, listUsers, pushToMembers, pushFeedItem, emailMembers };

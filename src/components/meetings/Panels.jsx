@@ -188,7 +188,7 @@ export function SettingsPanel({ room, onClose }) {
   );
 }
 
-export function NotesPanel({ room, uid, onClose }) {
+export function NotesPanel({ room, uid, onClose, canEdit }) {
   const [text, setText] = useState(room.notes.text || '');
   const focused = useRef(false);
   const timer = useRef(null);
@@ -203,7 +203,8 @@ export function NotesPanel({ room, uid, onClose }) {
   };
   return (
     <PanelShell title="Shared notes" onClose={onClose}>
-      <textarea className="notes" value={text} maxLength={19000} onChange={(e) => change(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} placeholder="Notes everyone in the meeting can see and edit" aria-label="Shared notes" />
+      {!canEdit && <p className="muted small notes-hint">Only the host and moderators can edit these notes. You can read and download them.</p>}
+      <textarea className="notes" value={text} maxLength={19000} readOnly={!canEdit} onChange={(e) => canEdit && change(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} placeholder={canEdit ? 'Notes everyone in the meeting can see' : 'No notes yet.'} aria-label="Shared notes" />
       <div className="panel-foot"><button className="btn-dark sm" onClick={download} disabled={!text.trim()}>Download notes</button></div>
     </PanelShell>
   );

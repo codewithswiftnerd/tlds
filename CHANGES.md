@@ -1,3 +1,10 @@
+## Messages library, notes control, meeting emails
+
+- Recordings now has two tabs: **Meetings** and **Messages**. Hosts and admins can upload teachings (one or many audio/video files, e.g. saved from Telegram) with speaker, date and description. They go to a separate "Messages" folder in Google Drive. Every member can download messages.
+- Songs (meeting music) can only be opened and managed by admins and meeting moderators. Members still hear the music.
+- Shared notes in meetings: only the host, moderators and admins can edit. Everyone else can read and download. (Firestore rule updated.)
+- Email when a meeting starts: sent from the Apps Script's Gmail account to all members who have not turned it off (Notifications -> "Email me when a meeting starts"). Netlify variables EMAIL_RELAY_URL, EMAIL_RELAY_SECRET; script property EMAIL_SECRET.
+
 ## Minimize, Invite, and free phone notifications
 
 - Meeting: **Minimize** button (top right) opens a small floating window (picture-in-picture) with the speaker or presenter, so members can use other apps and keep listening. Chrome on Android/desktop; elsewhere the sound keeps playing in the background.

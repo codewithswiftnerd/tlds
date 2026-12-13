@@ -39,6 +39,7 @@ export const NOTIF_TYPES = {
   recordings: 'New recordings',
   testimonies: 'Testimonies',
   admin: 'Messages from administrators',
+  meetingEmails: 'Email me when a meeting starts',
 };
 
 // ── Device alerts ─────────────────────────────────────────────

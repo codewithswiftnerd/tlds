@@ -26,6 +26,7 @@ var KINDS = {
   testimony:    { folder: 'Testimonies',  maxBytes: 200 * 1024 * 1024,      types: /^(audio|video)\// },
   announcement: { folder: 'Announcements', maxBytes: 25 * 1024 * 1024,      types: /.*/ },
   meeting:      { folder: 'Meeting flyers', maxBytes: 25 * 1024 * 1024,     types: /^image\// },
+  message:      { folder: 'Messages',      maxBytes: 2 * 1024 * 1024 * 1024, types: /^(audio|video)\/|^application\/octet-stream$/ },
 };
 var CHUNK_BYTES = 8 * 1024 * 1024; // must be a multiple of 256 KB
 
@@ -42,6 +43,7 @@ function doPost(e) {
       case 'chunk':  return json_(chunk_(req));
       case 'status': return json_(status_(req));
       case 'delete': return json_(remove_(req));
+      case 'email':  return json_(email_(req));
       default: throw fail_('bad-request', 'Unknown action.');
     }
   } catch (err) {
@@ -160,6 +162,33 @@ function remove_(req) {
   return { ok: true };
 }
 
+/* ---------------------------------------------------------------- email */
+
+/**
+ * Sends one email to many members (in BCC batches), from the Gmail account that runs this script.
+ * Called only by the TLDS Netlify function, which proves itself with the shared secret.
+ * Script property: EMAIL_SECRET (the same text as EMAIL_RELAY_SECRET on Netlify).
+ * Free Gmail can send to about 100 people a day; Google Workspace accounts about 1,500.
+ */
+function email_(req) {
+  var secret = PropertiesService.getScriptProperties().getProperty('EMAIL_SECRET');
+  if (!secret || String(req.secret || '') !== secret) throw fail_('forbidden', 'Not allowed.');
+  var seen = {};
+  var to = (req.to || []).map(function (e) { return String(e).trim().toLowerCase(); })
+    .filter(function (e) { if (seen[e] || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return false; seen[e] = true; return true; });
+  var me = Session.getEffectiveUser().getEmail();
+  var left = MailApp.getRemainingDailyQuota();
+  var batch = 45, sent = 0;
+  for (var i = 0; i < to.length; i += batch) {
+    var chunk = to.slice(i, i + batch);
+    if (left < chunk.length + 1) chunk = chunk.slice(0, Math.max(0, left - 1));
+    if (!chunk.length) break;
+    MailApp.sendEmail({ to: me, bcc: chunk.join(','), subject: String(req.subject || 'TLDS LIVE').slice(0, 200), htmlBody: String(req.html || ''), body: String(req.text || ''), name: 'TLDS LIVE' });
+    sent += chunk.length; left -= chunk.length + 1;
+  }
+  return { ok: true, sent: sent, skipped: to.length - sent, quotaLeft: Math.max(0, left) };
+}
+
 /* ---------------------------------------------------------------- who is asking */
 
 /** Checks the Firebase login token and reads the member's role from Firestore. */
@@ -188,7 +217,7 @@ function user_(idToken) {
 function allowed_(user, kind, meetingId, idToken) {
   var host = user.role === 'admin' || user.role === 'host';
   if (kind === 'testimony') return true;
-  if (kind === 'music' || kind === 'meeting') return host;
+  if (kind === 'music' || kind === 'meeting' || kind === 'message') return host;
   if (kind === 'announcement') return user.role === 'admin';
   if (kind === 'recording') {
     if (host) return true;
@@ -279,6 +308,7 @@ function testSetup() {
   try { folder = DriveApp.getFolderById(c.folderId); }
   catch (e) { throw new Error('Cannot open the Drive folder. Check DRIVE_FOLDER_ID, and that the folder belongs to ' + Session.getEffectiveUser().getEmail() + '.'); }
   console.log('Folder name: ' + folder.getName() + ' (owner: ' + (folder.getOwner() ? folder.getOwner().getEmail() : 'shared drive') + ')');
-  ['Recordings', 'Music', 'Testimonies', 'Announcements', 'Meeting flyers'].forEach(function (n) { console.log(n + ' folder: ' + subfolder_(n)); });
+  ['Recordings', 'Messages', 'Music', 'Testimonies', 'Announcements', 'Meeting flyers'].forEach(function (n) { console.log(n + ' folder: ' + subfolder_(n)); });
+  console.log('Emails this account can still send today: ' + MailApp.getRemainingDailyQuota() + (PropertiesService.getScriptProperties().getProperty('EMAIL_SECRET') ? '' : ' (add the EMAIL_SECRET property to turn meeting emails on)'));
   console.log('All good. Now deploy as a Web app.');
 }

@@ -124,7 +124,8 @@ service cloud.firestore {
       }
       match /canvas/{docId} {
         allow read: if inMeeting(meetingId);
-        allow write: if inMeeting(meetingId) && request.resource.data.text.size() < 20000;
+        // Only the host, meeting moderators and admins may edit the shared notes; everyone in the meeting can read them.
+        allow write: if inMeeting(meetingId) && (isMeetingMod(meetingId) || isAdmin()) && request.resource.data.text.size() < 20000;
       }
     }
 

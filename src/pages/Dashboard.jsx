@@ -103,7 +103,7 @@ export default function Dashboard() {
           </section>
         </aside>
       </div>
-      {playing && <PlayerModal rec={playing} onClose={() => setPlaying(null)} canDownload={canHost} />}
+      {playing && <PlayerModal rec={playing} onClose={() => setPlaying(null)} canDownload={canHost || playing.category === 'message'} />}
     </div>
   );
 }

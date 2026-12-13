@@ -299,3 +299,13 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.2; le
 .head-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; background: #22302a; color: #e6efe9; font-size: 13px; font-weight: 600; flex: none; }
 .head-btn:hover { background: #2c3d35; } .head-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
 @media (max-width: 560px) { .head-btn { width: 34px; padding: 0; justify-content: center; } .head-btn span { display: none; } }
+
+/* Recordings: Meetings / Messages tabs and the upload form */
+.tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.seg { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--fill); }
+.seg button { padding: 8px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--muted); }
+.seg button.on { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.file-pick { display: flex !important; align-items: center; gap: 10px; padding: 16px; border: 2px dashed #cfdad3; border-radius: 14px; cursor: pointer; font-weight: 600; }
+.file-pick input { display: none; } .file-pick svg { color: var(--accent); flex: none; }
+.file-list { margin: 0; padding-left: 18px; max-height: 140px; overflow: auto; color: var(--muted); }
+.notes-hint { margin: 0 0 8px; }

@@ -4,6 +4,8 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  # The email relay is the same Apps Script link that is already in src/config.js (not a secret).
+  SECRETS_SCAN_OMIT_KEYS = "EMAIL_RELAY_URL"
 
 [functions]
   directory = "netlify/functions"

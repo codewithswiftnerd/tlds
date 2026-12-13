@@ -30,7 +30,7 @@ function usePopover() {
   return { open, setOpen, ref };
 }
 
-export default function ControlBar({ room, panel, setPanel, view, setView, unreadChat }) {
+export default function ControlBar({ room, panel, setPanel, view, setView, unreadChat, canMusic }) {
   const more = usePopover();
   const leaveMenu = usePopover();
   const recMenu = usePopover();
@@ -100,7 +100,7 @@ export default function ControlBar({ room, panel, setPanel, view, setView, unrea
               {item(<Gauge size={16} />, room.prefs.dataSaver ? 'Data saver: on' : 'Data saver (hide cameras)', () => room.setDataSaver(!room.prefs.dataSaver), { 'aria-checked': !!room.prefs.dataSaver })}
               {item(<Settings size={16} />, 'Audio and video settings', () => setPanel('settings'))}
               {item(<Info size={16} />, 'Meeting details', () => setPanel('info'))}
-              {item(<Music size={16} />, 'Music', () => setPanel('music'))}
+              {canMusic && item(<Music size={16} />, 'Music', () => setPanel('music'))}
               {item(<NotebookPen size={16} />, 'Shared notes', () => setPanel('notes'))}
               {room.upload?.error && item(<Upload size={16} />, 'Retry recording upload', room.retryUpload)}
               {room.upload?.error && item(<Download size={16} />, 'Save recording to this device', room.saveUploadToDevice)}

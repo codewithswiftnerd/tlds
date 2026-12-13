@@ -73,6 +73,45 @@ export function saveToDevice(blob, name) {
 export const fileNameFor = (title, mimeType, when = Date.now()) =>
   `${(title || 'recording').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'recording'}-${new Date(when).toISOString().slice(0, 10)}.${extFor(mimeType || 'audio/webm')}`;
 
+/** Reads how long an audio/video file is (seconds), or 0 if the browser cannot tell. */
+function mediaDuration(file) {
+  return new Promise((resolve) => {
+    const el = document.createElement(file.type.startsWith('video') ? 'video' : 'audio');
+    const url = URL.createObjectURL(file);
+    const done = (v) => { URL.revokeObjectURL(url); resolve(Number.isFinite(v) ? Math.round(v) : 0); };
+    el.preload = 'metadata';
+    el.onloadedmetadata = () => done(el.duration);
+    el.onerror = () => done(0);
+    setTimeout(() => done(0), 15000);
+    el.src = url;
+  });
+}
+
+/**
+ * Adds a teaching ("message") to the library, e.g. one saved from Telegram. Saved to the Drive "Messages" folder,
+ * shown under Recordings -> Messages, and downloadable by every member.
+ */
+const EXT_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
+
+export async function uploadMessage(profile, { file, title, speaker, date, description }, onProgress) {
+  const type = file.type || EXT_TYPES[(file.name.split('.').pop() || '').toLowerCase()] || 'audio/mpeg';
+  const durationSec = await mediaDuration(file);
+  const up = await uploadToDrive(file, { kind: 'message', name: file.name, mimeType: type, onProgress });
+  try {
+    const added = await withTimeout(addDoc(collection(db, 'recordings'), {
+      category: 'message', meetingId: 'library', meetingTitle: (title || file.name.replace(/\.[^.]+$/, '')).slice(0, 200),
+      hostName: speaker || '', description: description || '', url: up.url, driveId: up.id, contentType: type,
+      posterUrl: null, mediaType: type.startsWith('video') ? 'video' : 'audio', durationSec, size: file.size,
+      recordedAt: date ? new Date(date).getTime() : (file.lastModified || Date.now()),
+      createdBy: profile.uid, createdAt: serverTimestamp(),
+    }), 45000);
+    postFeed(profile, { type: 'recordings', title: `New message: ${title || file.name}`, body: speaker ? `By ${speaker}` : '', link: `/recordings?play=${added.id}`, refId: added.id });
+  } catch (e) {
+    await deleteFromDrive(up.id).catch(() => {});
+    throw e;
+  }
+}
+
 export const updateRecording = (id, data) => updateDoc(doc(db, 'recordings', id), data);
 
 /** Deletes the files first, then the library entry (a missing file is fine). */

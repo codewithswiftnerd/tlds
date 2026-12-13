@@ -111,7 +111,9 @@ export default function MeetingRoom() {
           </span>
         )}
         {(room.quality === 'poor' || room.quality === 'lost') && <span className="weak-pill" title="Your connection is weak"><WifiOff size={13} /> Weak network</span>}
-        {music.state?.url && <button className="music-chip" onClick={() => setPanel('music')} aria-label="Open music panel">&#9835; {music.state.title}{music.state.playing ? '' : ' (paused)'}</button>}
+        {music.state?.url && (room.canModerate || isAdmin
+          ? <button className="music-chip" onClick={() => setPanel('music')} aria-label="Open music panel">&#9835; {music.state.title}{music.state.playing ? '' : ' (paused)'}</button>
+          : <span className="music-chip">&#9835; {music.state.title}{music.state.playing ? '' : ' (paused)'}</span>)}
         <span className="grow" />
         <button className="head-btn" onClick={invite} aria-label="Invite people: share the meeting link" title="Invite"><UserPlus size={17} /><span>Invite</span></button>
         <button className="head-btn" onClick={minimize} aria-label={pip.active ? 'Return to the full meeting' : 'Minimize: keep the meeting in a small floating window'} title="Minimize" aria-pressed={pip.active}><PictureInPicture2 size={17} /><span>{pip.active ? 'Restore' : 'Minimize'}</span></button>
@@ -130,11 +132,11 @@ export default function MeetingRoom() {
         {panel === 'people' && <PeoplePanel room={room} uid={user.uid} onClose={close} />}
         {panel === 'info' && <InfoPanel room={room} uid={user.uid} onClose={close} />}
         {panel === 'settings' && <SettingsPanel room={room} onClose={close} />}
-        {panel === 'music' && <MusicPanel music={music} canModerate={room.canModerate} canAdd={canHost} isAdmin={isAdmin} profile={profile} onClose={close} />}
-        {panel === 'notes' && <NotesPanel room={room} uid={user.uid} onClose={close} />}
+        {panel === 'music' && (room.canModerate || isAdmin) && <MusicPanel music={music} canModerate={room.canModerate} canAdd={canHost} isAdmin={isAdmin} profile={profile} onClose={close} />}
+        {panel === 'notes' && <NotesPanel room={room} uid={user.uid} onClose={close} canEdit={room.canModerate || isAdmin} />}
       </div>
 
-      <ControlBar room={room} panel={panel} setPanel={setPanel} view={view} setView={setView} unreadChat={unreadChat} />
+      <ControlBar room={room} panel={panel} setPanel={setPanel} view={view} setView={setView} unreadChat={unreadChat} canMusic={room.canModerate || isAdmin} />
       <AudioSinks remote={room.remoteAudio} sinkId={room.prefs.speakerId} />
       <audio {...music.audioProps} />
       {music.blocked && <button className="audio-banner" style={{ top: 'calc(104px + var(--safe-t))' }} onClick={music.unblock}>Tap to hear the music</button>}
