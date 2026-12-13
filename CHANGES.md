@@ -1,3 +1,7 @@
+## Upload progress
+
+- Uploads now go in 2 MB pieces (was 8 MB), so each piece finishes quickly on mobile data, and the progress bar moves while each piece is sending instead of sitting at 0%.
+
 ## Messages library, notes control, meeting emails
 
 - Recordings now has two tabs: **Meetings** and **Messages**. Hosts and admins can upload teachings (one or many audio/video files, e.g. saved from Telegram) with speaker, date and description. They go to a separate "Messages" folder in Google Drive. Every member can download messages.

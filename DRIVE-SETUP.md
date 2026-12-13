@@ -85,7 +85,7 @@ Repeat steps 1–6 while signed in to the church's Google account, then update `
 - **Space:** a free Google account has 15 GB, shared with its Gmail and Photos. Audio recordings take about 30 MB per hour; video recordings take about 450 MB per hour. Google One (100 GB) is cheap if you need more.
 - **Who can upload:** recordings come from hosts, admins and meeting moderators; music and meeting flyers from hosts and admins; testimonies from any active member; announcement files from admins. These are the same rules as before.
 - **Who can delete:** the person who uploaded the file, or an admin.
-- **Large files** go up in 8 MB pieces. If the connection drops, the upload carries on from where it stopped.
+- **Large files** go up in 2 MB pieces. If the connection drops, the upload carries on from where it stopped.
 - **Old files:** anything already saved in Firebase Storage keeps its old link, and deleting it still works.
 - **If uploads say "not set up yet":** the link in `src/config.js` is empty, or the new version was not pushed and deployed yet.
 - **If uploads say "not allowed":** the person's role is not allowed to upload that kind of file, or the Script properties are wrong (step 3).

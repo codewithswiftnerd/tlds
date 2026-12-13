@@ -7,7 +7,7 @@
  * How it works
  *  1. The app asks this script to "start" an upload. The script checks the person's Firebase login and role,
  *     then opens a Google Drive "resumable upload" for the file.
- *  2. The app sends the file in pieces (8 MB each). The script passes each piece on to Drive.
+ *  2. The app sends the file in pieces (2 MB each). The script passes each piece on to Drive.
  *  3. When the last piece arrives, the file is shared as "anyone with the link can view" and its ID is returned.
  *  4. The app saves the Drive link in Firestore, like before.
  *
@@ -28,7 +28,7 @@ var KINDS = {
   meeting:      { folder: 'Meeting flyers', maxBytes: 25 * 1024 * 1024,     types: /^image\// },
   message:      { folder: 'Messages',      maxBytes: 2 * 1024 * 1024 * 1024, types: /^(audio|video)\/|^application\/octet-stream$/ },
 };
-var CHUNK_BYTES = 8 * 1024 * 1024; // must be a multiple of 256 KB
+var CHUNK_BYTES = 2 * 1024 * 1024; // the app sends 2 MB pieces (a multiple of 256 KB)
 
 function doGet() {
   var c = config_();

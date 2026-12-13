@@ -7,7 +7,7 @@ import { DRIVE_API_KEY } from '../config.media';
  * Replaces Firebase Storage, which needs the paid Blaze plan.
  */
 const ENDPOINT = String(import.meta.env.VITE_DRIVE_SCRIPT_URL || DRIVE_SCRIPT_URL || '').trim();
-const CHUNK = 8 * 1024 * 1024; // 8 MB; must match the script (multiple of 256 KB)
+const CHUNK = 2 * 1024 * 1024; // 2 MB pieces: small enough to finish quickly on mobile data (must be a multiple of 256 KB)
 const FATAL = new Set(['drive/not-configured', 'drive/unauthenticated', 'drive/forbidden', 'drive/too-large', 'drive/bad-type', 'drive/full', 'drive/bad-request', 'drive/expired']);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const err = (code, message) => Object.assign(new Error(message), { code });
@@ -64,6 +64,26 @@ async function call(body, timeoutMs = 90 * 1000) {
   } finally { clearTimeout(t); }
 }
 
+/** Like call(), but reports upload progress of the request (0-1), so the bar moves while a piece is sending. */
+function callWithProgress(body, onSent, timeoutMs) {
+  if (!ENDPOINT) return Promise.reject(err('drive/not-configured', 'File storage is not set up yet.'));
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', ENDPOINT);
+    x.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+    x.timeout = timeoutMs;
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onSent?.(e.loaded / e.total); };
+    x.onload = () => {
+      let out;
+      try { out = JSON.parse(x.responseText); } catch { reject(err('drive/error', `Storage script answered with status ${x.status}.`)); return; }
+      if (!out.ok) reject(err(out.code || 'drive/error', out.error || 'Upload failed.')); else resolve(out);
+    };
+    x.onerror = () => reject(err('drive/network', 'No connection to the storage server.'));
+    x.ontimeout = () => reject(err('drive/timeout', 'The connection timed out.'));
+    x.send(JSON.stringify(body));
+  });
+}
+
 const toBase64 = (blob) => new Promise((resolve, reject) => {
   const r = new FileReader();
   r.onload = () => resolve(String(r.result).split(',')[1] || '');
@@ -72,7 +92,7 @@ const toBase64 = (blob) => new Promise((resolve, reject) => {
 });
 
 /**
- * Uploads a file or Blob to Drive in 8 MB pieces, resuming after dropped connections.
+ * Uploads a file or Blob to Drive in 2 MB pieces, resuming after dropped connections.
  * kind: 'recording' | 'music' | 'testimony' | 'announcement'
  * Resolves to { id, url } where url is the playable/viewable link.
  */
@@ -89,7 +109,9 @@ export async function uploadToDrive(blob, { kind, name, mimeType, meetingId, onP
   for (;;) {
     try {
       const piece = blob.slice(offset, Math.min(size, offset + CHUNK));
-      const r = await call({ action: 'chunk', uploadId, offset, data: await toBase64(piece) }, 5 * 60 * 1000);
+      const start = offset;
+      const r = await callWithProgress({ action: 'chunk', uploadId, offset, data: await toBase64(piece) },
+        (f) => onProgress?.(Math.min(99, Math.floor(((start + f * piece.size * 0.97) / size) * 100))), 5 * 60 * 1000);
       fails = 0;
       if (r.done) { onProgress?.(100); return { id: r.id, url: driveLinks(r.id)[link] }; }
       offset = r.next;
