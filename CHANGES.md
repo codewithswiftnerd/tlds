@@ -1,6 +1,7 @@
 ## Upload progress
 
-- Uploads now go in 2 MB pieces (was 8 MB), so each piece finishes quickly on mobile data, and the progress bar moves while each piece is sending instead of sitting at 0%.
+- Uploads now go in 2 MB pieces (was 8 MB), so each piece finishes quickly on mobile data and the progress bar moves every 2 MB instead of sitting at 0%.
+- Fixed: update 5's live progress listener made browsers send a CORS preflight that Google Apps Script refuses, so every upload failed with "connection dropped". Removed.
 
 ## Messages library, notes control, meeting emails
 
