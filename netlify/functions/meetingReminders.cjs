@@ -3,6 +3,12 @@ const { query, setFields, pushToMembers, pushFeedItem } = require("../lib/push.c
 // Runs every 5 minutes (see netlify.toml). Free on Netlify.
 //  1. "Starting in 15 minutes" reminders for scheduled meetings.
 //  2. Sends any alert the app could not send itself (phone went offline, scheduled announcements whose time came).
+// "Royal Feast: The Power of Grace", or just one of the two.
+const label = (m) => {
+  const p = (m.program || "").trim(), t = (m.title || "").trim();
+  return p && t && t.toLowerCase() !== p.toLowerCase() ? `${p}: ${t}` : t || p || "Meeting";
+};
+
 exports.handler = async () => {
   const out = { reminders: 0, catchUp: 0 };
   try {
@@ -18,7 +24,7 @@ exports.handler = async () => {
       await setFields(`meetings/${m.id}`, { reminderSent: true });
       await pushToMembers({
         type: "meetings",
-        title: `Starting ${mins <= 1 ? "now" : `in ${mins} minutes`}: ${m.title || "Meeting"}`,
+        title: `Starting ${mins <= 1 ? "now" : `in ${mins} minutes`}: ${label(m)}`,
         body: m.hostName ? `Hosted by ${m.hostName}. Tap to join.` : "Tap to join.",
         link: `/meetings/${m.id}`, tag: `meeting-${m.id}`,
       });

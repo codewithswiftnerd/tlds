@@ -1,3 +1,14 @@
+## Owner's list: programs, prayer requests, About, group links, notes helpers, music in recordings
+
+- **Tagline**: "Experiencing the life of God's presence and bringing healing to the nations." on the opening animation, the Home page, the sign-in page and the footer.
+- **Meeting programs**: "Start now" opens a picker: Royal Feast, Healing the Nations, Prayer Meeting, or Other. The message title is optional and can be added later (pencil next to the title in the meeting, host only). Alerts, emails, reminders, the video title bar and recordings all show the program, e.g. "Live now: Royal Feast: The Power of Grace". Schedule form, message uploads and Edit recording have a Program choice. Recordings can be filtered by program. Admin can add, rename, reorder or remove programs (Admin, Site settings).
+- **Notes helpers (projectionist)**: the host or a moderator can tap the notes icon next to anyone in People to let them edit Shared notes, without moderator powers. Admin can also pick standing notes helpers for every meeting (Admin, Site settings). When new notes go up, everyone in the meeting sees the latest line pop up at the top of the screen; tapping it opens the notes.
+- **Background music in recordings**: the device that records now records the meeting music too, mixed under the voices (dips while someone speaks). Needs Chrome or Edge and songs played through the Drive playback key; otherwise the music still plays for everyone but is not recorded.
+- **Prayer requests**: new Prayer page (menu: Prayer). Members send a request (optional phone number); only admins can read them (Prayer page, "Requests received", or Admin, Prayer requests), and mark them "Prayed for". New count on Admin, Overview.
+- **About page**: shows Tree of Life Discipleship School, Kingdom Trust Foundation, our meetings and group links. Admins tap Edit to write the text; no code change needed.
+- **WhatsApp and Telegram links**: set in Admin, Site settings. Shown at the bottom of Home, on About, on the sign-in page and in the desktop footer.
+- Firestore rules updated (settings, prayerRequests, notes helpers, program on recordings): publish the new firestore.rules.
+
 ## Upload progress
 
 - Uploads now go in 2 MB pieces (was 8 MB), so each piece finishes quickly on mobile data and the progress bar moves every 2 MB instead of sitting at 0%.

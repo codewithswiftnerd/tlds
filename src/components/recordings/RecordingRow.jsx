@@ -1,6 +1,7 @@
 import { Download, Film, Mic, Pencil, Play, Trash2 } from 'lucide-react';
 import { fmtDate, fmtDuration } from '../../utils/format';
 import { isVideoRec, progressKey } from './PlayerModal';
+import ProgramTitle from '../common/ProgramTitle';
 
 export default function RecordingRow({ r, onPlay, onDelete, onEdit, canDownload, compact }) {
   const video = isVideoRec(r);
@@ -12,7 +13,7 @@ export default function RecordingRow({ r, onPlay, onDelete, onEdit, canDownload,
         ? <button className="rec-thumb" onClick={() => onPlay(r)} aria-label={`Play ${r.meetingTitle}`}><img src={r.posterUrl} alt="" loading="lazy" /><Play size={18} fill="currentColor" /></button>
         : <button className="play-btn" onClick={() => onPlay(r)} aria-label={`Play ${r.meetingTitle}`}><Play size={18} fill="currentColor" /></button>}
       <div className="row-main">
-        <strong>{r.meetingTitle || 'Recording'}</strong>
+        <div className="row-title"><ProgramTitle program={r.program} title={r.meetingTitle || 'Recording'} /></div>
         <p className="muted small">
           {fmtDate(r.recordedAt || r.createdAt)}{r.durationSec ? ` · ${fmtDuration(r.durationSec)}` : ''}{r.hostName ? ` · ${r.hostName}` : ''} · {video ? <><Film size={12} /> Video</> : <><Mic size={12} /> Audio</>}
           {saved > 5 && !compact ? ` · resume at ${fmtDuration(saved)}` : ''}

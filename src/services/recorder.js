@@ -72,6 +72,52 @@ export class MeetingRecorder {
     }
   }
 
+  /**
+   * Mixes the meeting's background music into the recording. el: the <audio> element that plays the music
+   * on this device (or null). The music needs to come from a link that allows it (Drive with the playback key);
+   * otherwise the browser gives silence and the recording simply has no music.
+   */
+  setMusic(el) {
+    if (el === this.musicEl) return;
+    this._dropMusic();
+    this.musicEl = el || null;
+    if (!el) return;
+    if (!this.musicGain) { this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = this.musicLevel ?? 0.8; this.musicGain.connect(this.dest); }
+    const hook = () => {
+      if (this.musicEl !== el) return;
+      let st = null;
+      // Not Firefox's mozCaptureStream: that one silences the music on this device's speakers.
+      try { st = el.captureStream ? el.captureStream() : null; } catch { st = null; }
+      if (!st) return;
+      const connect = () => {
+        if (this.musicNode || !st.getAudioTracks().length) return;
+        try { this.musicNode = this.ctx.createMediaStreamSource(st); this.musicNode.connect(this.musicGain); } catch { this.musicNode = null; }
+      };
+      this.musicStream = st;
+      st.onaddtrack = () => { this._unhookNode(); connect(); };
+      connect();
+    };
+    this._musicHook = hook;
+    el.addEventListener('playing', hook);
+    el.addEventListener('loadedmetadata', hook);
+    hook();
+  }
+
+  /** 0 to 1; dipped while someone speaks, 0 while the music is paused. */
+  setMusicLevel(v) {
+    this.musicLevel = v;
+    if (this.musicGain) { try { this.musicGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.15); } catch { this.musicGain.gain.value = v; } }
+  }
+
+  _unhookNode() { if (this.musicNode) { try { this.musicNode.disconnect(); } catch { /* gone */ } this.musicNode = null; } }
+
+  _dropMusic() {
+    this._unhookNode();
+    if (this.musicStream) this.musicStream.onaddtrack = null;
+    if (this.musicEl && this._musicHook) { this.musicEl.removeEventListener('playing', this._musicHook); this.musicEl.removeEventListener('loadedmetadata', this._musicHook); }
+    this.musicEl = null; this.musicStream = null; this._musicHook = null;
+  }
+
   /** scene: { screen: {stream, name} | null, speaker: {stream|null, name} | null } */
   setScene(scene) { this.scene = { ...this.scene, ...scene }; }
 
@@ -208,6 +254,7 @@ export class MeetingRecorder {
         }
         const raw = new Blob(parts, { type: this.mimeType });
         const blob = await fixWebmDuration(raw, durationSec * 1000);
+        this._dropMusic();
         this.ctx.close().catch(() => {});
         for (const el of this.els.values()) el.srcObject = null;
         this.els.clear();

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Copy, Crown, ShieldCheck, Hand, Mic, MicOff, MonitorUp, Send, Share2, UserX, X, Check, Trash2, Video, Volume2 } from 'lucide-react';
+import { Copy, Crown, NotebookPen, ShieldCheck, Hand, Mic, MicOff, MonitorUp, Send, Share2, UserX, X, Check, Trash2, Video, Volume2 } from 'lucide-react';
 import Avatar from '../common/Avatar';
 import { fmtDateTime, fmtTime } from '../../utils/format';
 import { useToast } from '../../context/ToastContext';
@@ -92,7 +92,7 @@ export function PeoplePanel({ room, uid, onClose }) {
               <Avatar name={p.name} size={32} />
               <div className="people-name">
                 <span>{p.id === uid ? 'You' : p.name}</span>
-                <small>{p.id === meeting?.hostId ? 'Host' : p.isMod ? 'Moderator' : holding ? 'Has the floor' : p.forceMuted ? 'Muted by host' : p.handRaised ? 'Wants to speak' : ''}</small>
+                <small>{p.id === meeting?.hostId ? 'Host' : p.isMod ? 'Moderator' : holding ? 'Has the floor' : p.forceMuted ? 'Muted by host' : p.handRaised ? 'Wants to speak' : p.isNotes ? 'Notes helper' : ''}</small>
               </div>
               {meeting?.hostId === p.id && <Crown size={14} aria-label="Host" />}
               {p.isMod && p.id !== meeting?.hostId && <ShieldCheck size={14} aria-label="Moderator" />}
@@ -105,6 +105,7 @@ export function PeoplePanel({ room, uid, onClose }) {
                   {p.handRaised && !holding && <button className="icon-btn dark sm" title="Lower hand" aria-label={`Lower ${p.name}'s hand`} onClick={act(() => host.lowerHand(p.id))}><Hand size={15} /></button>}
                   <button className="icon-btn dark sm" title={p.forceMuted ? 'Unmute' : 'Mute'} aria-label={p.forceMuted ? `Unmute ${p.name}` : `Mute ${p.name}`} onClick={act(() => host.setForceMuted(p.id, !p.forceMuted))}>{p.forceMuted ? <Mic size={15} /> : <MicOff size={15} />}</button>
                   <button className="icon-btn dark sm" title={holding ? 'End speaking turn' : 'Let them speak'} aria-label={holding ? `End speaking turn for ${p.name}` : `Let ${p.name} speak`} onClick={act(() => (holding ? host.revokeFloor() : host.giveFloor(p.id)))}>{holding ? <X size={15} /> : <Check size={15} />}</button>
+                  {!p.isMod && <button className={`icon-btn dark sm ${p.isNotes ? 'on' : ''}`} title={p.isNotes ? 'Stop them editing the shared notes' : 'Let them edit the shared notes'} aria-label={p.isNotes ? `Stop ${p.name} editing the shared notes` : `Let ${p.name} edit the shared notes`} aria-pressed={!!p.isNotes} disabled={p.isNotes && !(meeting?.notesUids || []).includes(p.id)} onClick={act(() => host.setNotesHelper(p.id, !p.isNotes))}><NotebookPen size={15} /></button>}
                   {isHost && (
                     <>
                       <button className="icon-btn dark sm" title={p.isMod ? 'Remove moderator role' : 'Make moderator'} aria-label={p.isMod ? `Remove moderator role from ${p.name}` : `Make ${p.name} a moderator`} onClick={act(() => host.setModerator(p.id, !p.isMod))}><ShieldCheck size={15} /></button>
@@ -203,8 +204,8 @@ export function NotesPanel({ room, uid, onClose, canEdit }) {
   };
   return (
     <PanelShell title="Shared notes" onClose={onClose}>
-      {!canEdit && <p className="muted small notes-hint">Only the host and moderators can edit these notes. You can read and download them.</p>}
-      <textarea className="notes" value={text} maxLength={19000} readOnly={!canEdit} onChange={(e) => canEdit && change(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} placeholder={canEdit ? 'Notes everyone in the meeting can see' : 'No notes yet.'} aria-label="Shared notes" />
+      {!canEdit && <p className="muted small notes-hint">The host, moderators and notes helpers put scriptures and points here. You can read and download them.</p>}
+      <textarea className="notes" value={text} maxLength={19000} readOnly={!canEdit} onChange={(e) => canEdit && change(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} placeholder={canEdit ? 'Type or paste scriptures and points. Everyone in the meeting sees them as you type.' : 'Nothing here yet.'} aria-label="Shared notes" />
       <div className="panel-foot"><button className="btn-dark sm" onClick={download} disabled={!text.trim()}>Download notes</button></div>
     </PanelShell>
   );

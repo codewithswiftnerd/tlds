@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarClock, Megaphone, MessageCircleHeart, PlayCircle, Radio } from 'lucide-react';
+import { CalendarClock, HandHeart, Megaphone, MessageCircleHeart, PlayCircle, Radio } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useQuery } from '../hooks/useQuery';
-import { liveMeetingsQuery, upcomingMeetingsQuery } from '../services/meetings';
+import { liveMeetingsQuery, meetingLabel, upcomingMeetingsQuery } from '../services/meetings';
+import { TAGLINE } from '../services/site';
+import JoinLinks from '../components/common/JoinLinks';
 import { announcementsQuery, visibleAnnouncements } from '../services/announcements';
 import { recordingsQuery } from '../services/recordings';
 import { approvedQuery } from '../services/testimonies';
@@ -41,7 +43,7 @@ export default function Dashboard() {
         <div className="hero-copy">
           <p className="hero-kicker">{fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1 className="serif">{greeting()}, {profile.firstName || profile.name}</h1>
-          <p className="hero-sub">Meet, listen and grow together. Everything for the Tree of Life Discipleship School in one place.</p>
+          <p className="hero-sub">{TAGLINE}</p>
           <div className="hero-ctas">
             <button className="btn primary lg" onClick={() => nav(liveNow ? `/meetings/${liveNow.id}` : '/meetings')}>
               {liveNow ? <><Radio size={17} /> Join live meeting</> : 'See meetings'}
@@ -55,7 +57,7 @@ export default function Dashboard() {
       <InstallApp hideHint />
       {live.data.map((m) => (
         <section key={m.id} className="live-banner">
-          <div><span className="live-tag light"><Radio size={12} /> Live now</span><h2>{m.title}</h2><p>Hosted by {m.hostName}</p></div>
+          <div><span className="live-tag light"><Radio size={12} /> Live now</span><h2>{meetingLabel(m)}</h2><p>Hosted by {m.hostName}</p></div>
           <button className="btn light" onClick={() => nav(`/meetings/${m.id}`)}>Join meeting</button>
         </section>
       ))}
@@ -103,6 +105,14 @@ export default function Dashboard() {
           </section>
         </aside>
       </div>
+      <section className="home-bottom">
+        <Link to="/prayer" className="prayer-card">
+          <span className="service-icon"><HandHeart size={24} strokeWidth={1.8} /></span>
+          <span><strong>Send a prayer request</strong><small>Only the church admins will see it.</small></span>
+        </Link>
+        <JoinLinks />
+        <Link to="/about" className="about-link">About us</Link>
+      </section>
       {playing && <PlayerModal rec={playing} onClose={() => setPlaying(null)} canDownload={canHost || playing.category === 'message'} />}
     </div>
   );

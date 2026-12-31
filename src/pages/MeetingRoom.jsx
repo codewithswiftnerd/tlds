@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Circle, Crown, Download, PictureInPicture2, UserPlus, Users, WifiOff } from 'lucide-react';
+import { Circle, Crown, Download, NotebookPen, Pencil, PictureInPicture2, UserPlus, Users, WifiOff, X } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { usePip } from '../hooks/usePip';
-import { meetingLink } from '../services/meetings';
+import { meetingLabel, meetingLink, renameMeeting } from '../services/meetings';
 import { useAuth } from '../context/AuthContext';
 import { useMeetingRoom } from '../hooks/useMeetingRoom';
 import { useMusic } from '../hooks/useMusic';
@@ -61,7 +61,21 @@ export default function MeetingRoom() {
   const unreadChat = panel === 'chat' ? 0 : Math.max(0, room.messages.filter((m) => m.senderId !== user.uid).length - seen.current);
   // Send the meeting music to the chosen speaker too.
   useEffect(() => { const a = music.audioProps.ref.current; if (a?.setSinkId && room.prefs.speakerId !== undefined) a.setSinkId(room.prefs.speakerId || '').catch(() => {}); }, [room.prefs.speakerId, music.state?.url, music.audioProps.ref]);
-  useEffect(() => { document.title = room.meeting?.title ? `${room.meeting.title} · TLDS LIVE` : 'TLDS LIVE'; return () => { document.title = 'TLDS LIVE'; }; }, [room.meeting?.title]);
+  // "Projector": when someone puts up new notes (a scripture, a point), show it on everyone's screen.
+  const [notesNew, setNotesNew] = useState(false);
+  const notesText = useRef(null);
+  useEffect(() => {
+    const t = room.notes.text || '';
+    if (notesText.current === null) { notesText.current = t; return; }
+    if (t !== notesText.current && t.trim() && room.notes.updatedBy !== user.uid && panel !== 'notes') setNotesNew(true);
+    notesText.current = t;
+  }, [room.notes.text, room.notes.updatedBy, user.uid, panel]);
+  useEffect(() => { if (panel === 'notes') setNotesNew(false); }, [panel]);
+  // Record the meeting music too: hand the music player to this device's recorder while it records.
+  useEffect(() => { room.setRecordingMusic(room.recording.active ? music.audioProps.ref.current : null); }, [room.recording.active, music.state?.url]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { room.setRecordingMusicLevel(music.state?.playing ? (music.ducked ? 0.25 : 0.8) : 0); }, [music.state?.playing, music.ducked]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { document.title = room.meeting?.title ? `${meetingLabel(room.meeting)} · TLDS LIVE` : 'TLDS LIVE'; return () => { document.title = 'TLDS LIVE'; }; }, [room.meeting?.title]);
 
   const { meeting, phase } = room;
   if (meeting === undefined) return <PageLoader />;
@@ -91,6 +105,14 @@ export default function MeetingRoom() {
     try { await navigator.clipboard.writeText(`${text}: ${link}`); toast('Meeting link copied. Paste it into WhatsApp or Telegram.', 'success'); }
     catch { window.prompt('Copy this meeting link:', link); }
   };
+  const setMessageTitle = async () => {
+    const cur = meeting.program && meeting.title === meeting.program ? '' : meeting.title || '';
+    const t = window.prompt(meeting.program ? `Message title for this ${meeting.program}` : 'Meeting title', cur);
+    if (t === null) return;
+    try { await renameMeeting(id, { program: meeting.program || '', title: t.trim().slice(0, 150) }); toast('Title saved. The recording will use it.', 'success'); }
+    catch { toast('Could not save the title.', 'error'); }
+  };
+  const firstLine = (room.notes.text || '').split('\n').map((l) => l.trim()).filter(Boolean).pop() || '';
   const minimize = async () => {
     if (pip.active) { await pip.exit(); return; }
     if (!pip.supported) { toast('This browser cannot show a floating window. You can still switch apps: the meeting sound keeps playing.', 'info'); return; }
@@ -102,7 +124,9 @@ export default function MeetingRoom() {
     <div className="room">
       <header className="room-head">
         <span className="room-brand">TLDS LIVE</span>
+        {meeting.program && meeting.title !== meeting.program && <span className="room-program">{meeting.program}</span>}
         <h1>{meeting.title}</h1>
+        {room.isHost && <button className="head-btn icon" onClick={setMessageTitle} aria-label={meeting.program ? 'Set the message title' : 'Rename the meeting'} title={meeting.program ? 'Set the message title' : 'Rename'}><Pencil size={15} /></button>}
         <span className="live-pill"><span />LIVE</span>
         <Timer since={startedAt} />
         {showRec && (
@@ -124,6 +148,13 @@ export default function MeetingRoom() {
       {phase === 'joined' && room.link === 'reconnecting' && <div className="upload-bar warn" role="status">Connection unstable, reconnecting…</div>}
       {room.canClaimHost && <div className="upload-bar" role="status"><Crown size={13} /> The host has left. <button onClick={() => room.host.claim().catch(() => {})}>Become host</button></div>}
       <UploadBar room={room} />
+      {notesNew && firstLine && (
+        <div className="notes-flash" role="status">
+          <NotebookPen size={16} />
+          <button className="notes-flash-text" onClick={() => setPanel('notes')}><small>Shared notes</small><span>{firstLine.length > 140 ? `${firstLine.slice(0, 139)}…` : firstLine}</span></button>
+          <button className="icon-btn dark sm" onClick={() => setNotesNew(false)} aria-label="Hide"><X size={15} /></button>
+        </div>
+      )}
 
       <div className={`stage ${panel ? 'with-panel' : ''}`}>
         <VideoStage participants={room.participants} remote={room.remote} localVideo={room.localVideo} uid={user.uid} activeUid={room.activeUid} view={view} onTargets={room.setVideoTargets} dataSaver={!!room.prefs.dataSaver} />
@@ -133,7 +164,7 @@ export default function MeetingRoom() {
         {panel === 'info' && <InfoPanel room={room} uid={user.uid} onClose={close} />}
         {panel === 'settings' && <SettingsPanel room={room} onClose={close} />}
         {panel === 'music' && (room.canModerate || isAdmin) && <MusicPanel music={music} canModerate={room.canModerate} canAdd={canHost} isAdmin={isAdmin} profile={profile} onClose={close} />}
-        {panel === 'notes' && <NotesPanel room={room} uid={user.uid} onClose={close} canEdit={room.canModerate || isAdmin} />}
+        {panel === 'notes' && <NotesPanel room={room} uid={user.uid} onClose={close} canEdit={room.canEditNotes} />}
       </div>
 
       <ControlBar room={room} panel={panel} setPanel={setPanel} view={view} setView={setView} unreadChat={unreadChat} canMusic={room.canModerate || isAdmin} />

@@ -1,3 +1,4 @@
+import { meetingLabel } from './meetings';
 import { addDoc, collection, deleteDoc, doc, limit, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { deleteObject, ref } from 'firebase/storage';
 import { deleteFromDrive, driveErrorMessage, uploadToDrive } from './driveStorage';
@@ -23,7 +24,7 @@ export function uploadErrorMessage(e) {
 /**
  * Uploads a finished recording (with automatic retries), writes its library entry, tells members, and only
  * then deletes the copy kept on this device. If the library write fails the uploaded files are removed again.
- * meta: { meetingId, meetingTitle, description, hostName, createdBy }
+ * meta: { meetingId, meetingTitle, program, description, hostName, createdBy }
  */
 export async function uploadRecording({ deviceId, blob, mimeType, durationSec, mediaType, poster, meta, profile }, onProgress) {
   const stamp = Date.now();
@@ -44,13 +45,13 @@ export async function uploadRecording({ deviceId, blob, mimeType, durationSec, m
 
   try {
     const added = await withTimeout(addDoc(collection(db, 'recordings'), {
-      meetingId: meta.meetingId, meetingTitle: meta.meetingTitle || 'Meeting recording', description: meta.description || '',
+      meetingId: meta.meetingId, meetingTitle: meta.meetingTitle || meta.program || 'Meeting recording', program: meta.program || '', description: meta.description || '',
       hostName: meta.hostName || profile.name, url: media.url, driveId: media.id, contentType: mimeType,
       posterUrl: posterFile?.url || null, posterDriveId: posterFile?.id || null,
       mediaType, durationSec, size: blob.size, recordedAt: meta.startedAt || stamp,
       createdBy: profile.uid, createdAt: serverTimestamp(),
     }), 45000);
-    postFeed(profile, { type: 'recordings', title: `New recording: ${meta.meetingTitle || 'Meeting'}`, body: meta.hostName ? `Hosted by ${meta.hostName}` : '', link: `/recordings?play=${added.id}`, refId: added.id });
+    postFeed(profile, { type: 'recordings', title: `New recording: ${meetingLabel({ title: meta.meetingTitle, program: meta.program })}`, body: meta.hostName ? `Hosted by ${meta.hostName}` : '', link: `/recordings?play=${added.id}`, refId: added.id });
   } catch (e) {
     await deleteFromDrive(media.id).catch(() => {});
     if (posterFile) await deleteFromDrive(posterFile.id).catch(() => {});
@@ -93,13 +94,13 @@ function mediaDuration(file) {
  */
 const EXT_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
 
-export async function uploadMessage(profile, { file, title, speaker, date, description }, onProgress) {
+export async function uploadMessage(profile, { file, title, speaker, date, description, program = '' }, onProgress) {
   const type = file.type || EXT_TYPES[(file.name.split('.').pop() || '').toLowerCase()] || 'audio/mpeg';
   const durationSec = await mediaDuration(file);
   const up = await uploadToDrive(file, { kind: 'message', name: file.name, mimeType: type, onProgress });
   try {
     const added = await withTimeout(addDoc(collection(db, 'recordings'), {
-      category: 'message', meetingId: 'library', meetingTitle: (title || file.name.replace(/\.[^.]+$/, '')).slice(0, 200),
+      category: 'message', meetingId: 'library', program, meetingTitle: (title || file.name.replace(/\.[^.]+$/, '')).slice(0, 200),
       hostName: speaker || '', description: description || '', url: up.url, driveId: up.id, contentType: type,
       posterUrl: null, mediaType: type.startsWith('video') ? 'video' : 'audio', durationSec, size: file.size,
       recordedAt: date ? new Date(date).getTime() : (file.lastModified || Date.now()),

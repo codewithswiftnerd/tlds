@@ -309,3 +309,58 @@ h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.2; le
 .file-pick input { display: none; } .file-pick svg { color: var(--accent); flex: none; }
 .file-list { margin: 0; padding-left: 18px; max-height: 140px; overflow: auto; color: var(--muted); }
 .notes-hint { margin: 0 0 8px; }
+
+/* ───────── programs, prayer requests, about, group links ───────── */
+.tag.program { background: var(--mint); color: var(--green); margin-right: 6px; }
+.row-title .tag.program { flex: none; }
+.room-program { flex: none; height: 24px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 999px; background: #1d3a2c; color: #bfe8d2; font-size: 12px; font-weight: 600; }
+.head-btn.icon { width: 30px; height: 30px; padding: 0; justify-content: center; background: transparent; color: #9fb3a8; } .head-btn.icon:hover { background: #22302a; color: #fff; }
+@media (max-width: 560px) { .room-program { display: none; } }
+
+.program-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.program-pick { display: grid; gap: 2px; text-align: left; padding: 14px; border-radius: 14px; background: var(--fill); border: 2px solid transparent; }
+.program-pick strong { font-size: 15px; } .program-pick small { color: var(--muted); font-size: 12.5px; }
+.program-pick:hover:not(:disabled) { background: var(--mint); } .program-pick.on { border-color: var(--accent); background: #fff; }
+.program-pick:disabled { opacity: .6; cursor: default; }
+.program-chips { margin-bottom: 12px; }
+
+.notes-flash { display: flex; align-items: center; gap: 10px; margin: 8px 12px 0; padding: 10px 10px 10px 14px; border-radius: 14px; background: #f4f0dc; color: #2b2410; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); animation: notes-in .25s ease-out; }
+.notes-flash > svg { flex: none; color: #7a5600; }
+.notes-flash-text { flex: 1; min-width: 0; display: grid; text-align: left; } .notes-flash-text small { font-size: 12px; color: #7a5600; font-weight: 600; }
+.notes-flash-text span { font: 600 15px/1.35 var(--display); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.notes-flash .icon-btn.dark { color: #5a4a20; }
+@keyframes notes-in { from { opacity: 0; transform: translateY(-6px); } }
+.icon-btn.dark.on { background: var(--accent); color: #fff; }
+
+.private-note { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--green); background: var(--soft); padding: 10px 12px; border-radius: 12px; }
+.prayer-list { list-style: none; padding: 0; display: grid; gap: 10px; margin-bottom: 18px; }
+.prayer-item { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.prayer-item.done { background: var(--fill); }
+.prayer-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.prayer-text { white-space: pre-wrap; }
+
+.about { display: grid; gap: 14px; }
+.about-part { padding: 20px; border-radius: 20px; background: var(--fill); } .about-part h2 { font-size: 19px; margin-bottom: 8px; } .about-part p + p { margin-top: 10px; }
+.about-meetings { list-style: none; padding: 0; display: grid; gap: 6px; }
+.about-edit { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 8px; } .about-edit .row input { flex: 1; }
+
+.join-links { display: grid; gap: 8px; } .join-links h3 { font-size: 15px; }
+.join-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.join-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; font-weight: 600; font-size: 14px; color: #fff; }
+.join-btn.wa { background: #1f9d55; } .join-btn.tg { background: #2a8bd1; } .join-btn:hover { filter: brightness(1.08); }
+.join-links.dark { margin-top: 18px; } .join-links.dark h3 { color: #fff; }
+.auth-box .join-links { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+.home-bottom { display: grid; gap: 14px; margin-top: 8px; }
+.prayer-card { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 20px; background: #F6F0E2; }
+.prayer-card .service-icon { margin: 0; flex: none; width: 48px; height: 48px; color: #8a6a12; }
+.prayer-card strong { display: block; font-size: 16px; } .prayer-card small { color: var(--muted); }
+.about-link { justify-self: start; font-weight: 600; color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+
+.settings-form { display: grid; gap: 14px; } .settings-form .card-block { display: grid; gap: 10px; } .settings-form .sec { margin: 0; }
+.program-row { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 8px; align-items: center; }
+.program-btns { display: flex; gap: 2px; }
+@media (max-width: 560px) { .program-row { grid-template-columns: 1fr auto; } .program-row input:nth-child(2) { grid-column: 1; grid-row: 2; } .program-btns { grid-row: 1 / span 2; grid-column: 2; flex-direction: column; } }
+.helper-list { list-style: none; padding: 0; display: grid; gap: 4px; max-height: 260px; overflow: auto; }
+.tag.program { width: fit-content; justify-self: start; align-self: flex-start; }
+.deskbar .brand span { white-space: nowrap; } @media (max-width: 1240px) { .desk-nav { gap: 0; } .desk-link { padding-left: 10px; padding-right: 10px; } }

@@ -4,6 +4,7 @@ import { CalendarPlus, Radio } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useQuery } from '../hooks/useQuery';
+import { useSite } from '../services/site';
 import { deleteMeeting, liveMeetingsQuery, pastMeetingsQuery, scheduleMeeting, startMeetingNow, upcomingMeetingsQuery, updateMeeting } from '../services/meetings';
 import { ErrorNote, ListSkeleton, PageHead } from '../components/common/States';
 import MeetingRow from '../components/meetings/MeetingRow';
@@ -15,14 +16,16 @@ import { explainError, withTimeout } from '../utils/errors';
 const pad = (n) => String(n).padStart(2, '0');
 const dateStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const timeStr = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const EMPTY = { title: '', description: '', date: '', time: '', duration: '', moderated: true, repeatWeeks: 1 };
+const EMPTY = { program: '', title: '', description: '', date: '', time: '', duration: '', moderated: true, repeatWeeks: 1 };
+const OTHER = '__other';
 
 function MeetingForm({ existing, onClose }) {
   const { profile } = useAuth();
   const toast = useToast();
   const at = existing ? toDate(existing.scheduledFor) : null;
+  const { programs } = useSite();
   const [f, setF] = useState(existing ? {
-    title: existing.title || '', description: existing.description || '', date: at ? dateStr(at) : '', time: at ? timeStr(at) : '',
+    program: existing.program || '', title: existing.program && existing.title === existing.program ? '' : existing.title || '', description: existing.description || '', date: at ? dateStr(at) : '', time: at ? timeStr(at) : '',
     duration: existing.duration || '', moderated: existing.speakingMode !== 'open', repeatWeeks: 1,
   } : EMPTY);
   const [flyer, setFlyer] = useState(existing?.flyer || null); // File | {url} | null
@@ -35,7 +38,8 @@ function MeetingForm({ existing, onClose }) {
     if (Number.isNaN(when.getTime())) { toast('Please choose a valid date and time.', 'error'); return; }
     if (!existing && when.getTime() < Date.now() - 60000) { toast('That time has already passed. Use "Start now" for a meeting right away.', 'error'); return; }
     setBusy(true);
-    const data = { title: f.title.trim(), description: f.description.trim(), duration: f.duration.trim(), when, speakingMode: f.moderated ? 'moderated' : 'open' };
+    if (!f.program && !f.title.trim()) { toast('Choose the program, or type a title.', 'error'); return; }
+    const data = { program: f.program, title: f.title.trim() || f.program, description: f.description.trim(), duration: f.duration.trim(), when, speakingMode: f.moderated ? 'moderated' : 'open' };
     // undefined = keep the saved flyer; a File = new flyer; null = remove it.
     const newFlyer = flyer instanceof Blob ? await shrinkImage(flyer) : flyer ? undefined : (existing?.flyer ? null : undefined);
     const limit = newFlyer ? 5 * 60 * 1000 : 45000;
@@ -50,7 +54,14 @@ function MeetingForm({ existing, onClose }) {
   return (
     <Modal title={existing ? 'Edit meeting' : 'Schedule a meeting'} onClose={onClose}>
       <form className="form" onSubmit={submit}>
-        <label>Title<input required maxLength={150} value={f.title} onChange={set('title')} placeholder="e.g. Sunday Service, Bible Study" /></label>
+        <label>Program
+          <select value={f.program || OTHER} onChange={(e) => setF({ ...f, program: e.target.value === OTHER ? '' : e.target.value })}>
+            {programs.map((p) => <option key={p.name} value={p.name}>{p.name}{p.when ? ` (${p.when})` : ''}</option>)}
+            {f.program && !programs.some((p) => p.name === f.program) && <option value={f.program}>{f.program}</option>}
+            <option value={OTHER}>Other meeting</option>
+          </select>
+        </label>
+        <label>{f.program ? 'Message title (optional, can be added later)' : 'Title'}<input required={!f.program} maxLength={150} value={f.title} onChange={set('title')} placeholder={f.program ? 'e.g. The Power of Grace' : 'e.g. Special service, Bible Study'} /></label>
         <label>Description<textarea rows={3} maxLength={2000} value={f.description} onChange={set('description')} placeholder="Topic, speaker, what to prepare" /></label>
         <PhotoPicker label="Meeting flyer (optional)" hint="Tap to add the meeting flyer" value={flyer} onChange={setFlyer} />
         <div className="two"><label>Date<input type="date" required value={f.date} onChange={set('date')} /></label>
@@ -69,6 +80,39 @@ function MeetingForm({ existing, onClose }) {
         <label className="check"><input type="checkbox" checked={f.moderated} onChange={set('moderated')} /> Moderated: only people the host allows can speak</label>
         <button className="btn primary" disabled={busy}>{busy ? (flyer instanceof Blob ? 'Uploading flyer…' : 'Saving…') : existing ? 'Save changes' : 'Schedule meeting'}</button>
       </form>
+    </Modal>
+  );
+}
+
+function StartDialog({ onClose }) {
+  const { profile } = useAuth();
+  const { programs } = useSite();
+  const toast = useToast();
+  const nav = useNavigate();
+  const [title, setTitle] = useState('');
+  const [other, setOther] = useState(false);
+  const [busy, setBusy] = useState('');
+  const start = async (program) => {
+    if (!program && !title.trim()) { toast('Type a name for the meeting.', 'error'); return; }
+    setBusy(program || OTHER);
+    try { nav(`/meetings/${await withTimeout(startMeetingNow(profile, { program, title: title.trim() }), 45000)}`); }
+    catch (e) { console.error(e); toast(`Could not start a meeting. ${explainError(e)}`, 'error'); setBusy(''); }
+  };
+  return (
+    <Modal title="Start a meeting" onClose={onClose}>
+      <div className="form">
+        <p className="muted small">Pick the program. Members see its name on the alert, and the recording is saved under it.</p>
+        <div className="program-picks">
+          {programs.map((p) => (
+            <button key={p.name} type="button" className="program-pick" disabled={!!busy} onClick={() => start(p.name)}>
+              <strong>{busy === p.name ? 'Starting…' : p.name}</strong>{p.when && <small>{p.when}</small>}
+            </button>
+          ))}
+          <button type="button" className={`program-pick other ${other ? 'on' : ''}`} disabled={!!busy} onClick={() => setOther(true)}><strong>Other meeting</strong><small>Type its name</small></button>
+        </div>
+        <label>{other ? 'Meeting name' : 'Message title (optional, you can add it later)'}<input maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={other ? 'e.g. Special thanksgiving service' : 'e.g. The Power of Grace'} autoFocus={other} /></label>
+        {other && <button className="btn primary" disabled={!!busy} onClick={() => start('')}>{busy ? 'Starting…' : 'Start meeting'}</button>}
+      </div>
     </Modal>
   );
 }
@@ -95,30 +139,20 @@ function CancelDialog({ m, upcoming, onClose }) {
 }
 
 export default function Meetings() {
-  const { profile, canHost } = useAuth();
-  const toast = useToast();
-  const nav = useNavigate();
+  const { canHost } = useAuth();
   const live = useQuery(liveMeetingsQuery, []);
   const upcoming = useQuery(() => upcomingMeetingsQuery(), []);
   const past = useQuery(() => pastMeetingsQuery(), []);
   const [form, setForm] = useState(null); // null | {} new | meeting
   const [cancelling, setCancelling] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  const startNow = async () => {
-    const title = window.prompt('Meeting title', `${profile.firstName || profile.name}'s meeting`);
-    if (title === null) return;
-    setBusy(true);
-    try { nav(`/meetings/${await withTimeout(startMeetingNow(profile, title.trim()), 45000)}`); }
-    catch (e) { console.error(e); toast(`Could not start a meeting. ${explainError(e)}`, 'error'); setBusy(false); }
-  };
+  const [starting, setStarting] = useState(false);
 
   return (
     <div className="page">
       <PageHead title="Meetings" sub="Join live sessions and see what is coming up.">
         {canHost && <>
           <button className="btn" onClick={() => setForm({})}><CalendarPlus size={16} /> Schedule</button>
-          <button className="btn primary" onClick={startNow} disabled={busy}><Radio size={16} /> Start now</button>
+          <button className="btn primary" onClick={() => setStarting(true)}><Radio size={16} /> Start now</button>
         </>}
       </PageHead>
       <ErrorNote error={live.error || upcoming.error || past.error} onRetry={() => { live.retry(); upcoming.retry(); past.retry(); }} />
@@ -133,6 +167,7 @@ export default function Meetings() {
       </section>
 
       {form && <MeetingForm existing={form.id ? form : null} onClose={() => setForm(null)} />}
+      {starting && <StartDialog onClose={() => setStarting(false)} />}
       {cancelling && <CancelDialog m={cancelling} upcoming={upcoming.data} onClose={() => setCancelling(null)} />}
     </div>
   );

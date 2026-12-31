@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, CalendarClock, Home, Megaphone, MessageCircleHeart, MoreHorizontal, PlayCircle, Shield, User, LogOut } from 'lucide-react';
+import { Bell, CalendarClock, HandHeart, Home, Info, Megaphone, MessageCircleHeart, MoreHorizontal, PlayCircle, Shield, User, LogOut } from 'lucide-react';
+import { TAGLINE } from '../services/site';
+import JoinLinks from '../components/common/JoinLinks';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useNotifications } from '../hooks/useNotifications';
@@ -15,6 +17,8 @@ const MAIN = [
   { to: '/announcements', label: 'Announcements', icon: Megaphone },
   { to: '/recordings', label: 'Recordings', icon: PlayCircle },
   { to: '/testimonies', label: 'Testimonies', icon: MessageCircleHeart },
+  { to: '/prayer', label: 'Prayer', icon: HandHeart },
+  { to: '/about', label: 'About', icon: Info },
   { to: '/notifications', label: 'Notifications', icon: Bell },
   { to: '/profile', label: 'Profile', icon: User },
 ];
@@ -99,12 +103,14 @@ export default function AppLayout() {
         <div className="app-foot-in">
           <div className="foot-brand">
             <div className="brand light"><img src="/images/logo.jpg" alt="" width="34" height="34" /><span>TLDS LIVE</span></div>
-            <p>Tree of Life Discipleship School. Meet, listen and grow together.</p>
+            <p>Tree of Life Discipleship School. {TAGLINE}</p>
+            <JoinLinks dark />
           </div>
           <nav className="foot-col" aria-label="Community">
             <h3>Community</h3>
             <NavLink to="/meetings">Meetings</NavLink><NavLink to="/recordings">Recordings</NavLink>
             <NavLink to="/announcements">Announcements</NavLink><NavLink to="/testimonies">Testimonies</NavLink>
+            <NavLink to="/prayer">Prayer requests</NavLink><NavLink to="/about">About us</NavLink>
           </nav>
           <nav className="foot-col" aria-label="Account">
             <h3>Account</h3>

@@ -84,7 +84,7 @@ service cloud.firestore {
               resource.data.status == 'scheduled')) ||
           (request.auth.uid in resource.data.get('moderatorUids', []) &&
             request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['currentSpeakerUid', 'everyoneMuted', 'speakingMode', 'removedUids', 'recording', 'recordingBy', 'recordingStartedAt'])) ||
+              .hasOnly(['currentSpeakerUid', 'everyoneMuted', 'speakingMode', 'removedUids', 'recording', 'recordingBy', 'recordingStartedAt', 'notesUids'])) ||
           isHostClaim(meetingId)
         )) ||
         isSelfEndingTurn();
@@ -124,8 +124,12 @@ service cloud.firestore {
       }
       match /canvas/{docId} {
         allow read: if inMeeting(meetingId);
-        // Only the host, meeting moderators and admins may edit the shared notes; everyone in the meeting can read them.
-        allow write: if inMeeting(meetingId) && (isMeetingMod(meetingId) || isAdmin()) && request.resource.data.text.size() < 20000;
+        // The host, moderators, notes helpers (this meeting's, or the standing ones in settings) and admins
+        // may edit the shared notes; everyone in the meeting can read them.
+        allow write: if inMeeting(meetingId) && request.resource.data.text.size() < 20000 &&
+          (isMeetingMod(meetingId) || isAdmin() ||
+           request.auth.uid in meeting(meetingId).get('notesUids', []) ||
+           request.auth.uid in get(/databases/$(database)/documents/settings/site).data.get('notesHelpers', []));
       }
     }
 
@@ -164,7 +168,27 @@ service cloud.firestore {
         request.resource.data.meetingId is string &&
         (canHost() || isMeetingMod(request.resource.data.meetingId));
       allow update: if isAdmin() &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['meetingTitle', 'description']);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['meetingTitle', 'description', 'program']);
+      allow delete: if isAdmin();
+    }
+
+    // Site settings (meeting programs, WhatsApp/Telegram links, notes helpers, About page). Public, so the
+    // sign-in page can show the group links; only admins change them.
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Prayer requests: private. Only the member who sent one and the admins can read it.
+    match /prayerRequests/{id} {
+      allow read: if isAdmin() || (active() && resource.data.authorId == request.auth.uid);
+      allow create: if active() && request.resource.data.authorId == request.auth.uid &&
+        request.resource.data.keys().hasOnly(['authorId', 'authorName', 'contact', 'text', 'status', 'createdAt']) &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000 &&
+        request.resource.data.contact is string && request.resource.data.contact.size() <= 120;
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'handledBy', 'handledAt']);
       allow delete: if isAdmin();
     }
 

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { friendlyAuthError, login, resetPassword } from '../services/auth';
 import PasswordInput from '../components/common/PasswordInput';
+import JoinLinks from '../components/common/JoinLinks';
+import { TAGLINE } from '../services/site';
 
 export function AuthShell({ title, sub, children }) {
   return (
@@ -10,7 +12,7 @@ export function AuthShell({ title, sub, children }) {
         <div className="brand light"><img src="/images/logo.jpg" alt="" width="36" height="36" /><span>TLDS LIVE</span></div>
         <div>
           <h2 className="serif">Tree of Life Discipleship School</h2>
-          <p>Meet, listen and grow together. Live meetings, recordings, announcements and testimonies in one place.</p>
+          <p>{TAGLINE}</p>
         </div>
       </section>
       <section className="auth-form">
@@ -18,6 +20,7 @@ export function AuthShell({ title, sub, children }) {
           <h1 className="serif">{title}</h1>
           <p className="muted">{sub}</p>
           {children}
+          <JoinLinks title="Join our groups" />
         </div>
       </section>
     </div>

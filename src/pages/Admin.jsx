@@ -13,8 +13,10 @@ import { ErrorNote, ListSkeleton, PageHead } from '../components/common/States';
 import TestimonyItem from '../components/testimonies/TestimonyItem';
 import Avatar from '../components/common/Avatar';
 import { fmtDate, fmtDateTime } from '../utils/format';
+import PrayerList from '../components/prayer/PrayerList';
+import SiteSettings from '../components/admin/SiteSettings';
 
-const TABS = ['Overview', 'Members', 'Meetings', 'Announcements', 'Recordings', 'Testimonies', 'Message'];
+const TABS = ['Overview', 'Members', 'Meetings', 'Announcements', 'Recordings', 'Testimonies', 'Prayer requests', 'Message', 'Site settings'];
 
 function Stats() {
   const [s, setS] = useState(null);
@@ -27,10 +29,11 @@ function Stats() {
       c(collection(db, 'announcements')),
       c(collection(db, 'recordings')),
       c(query(collection(db, 'testimonies'), where('status', '==', 'pending'))),
-    ]).then(([members, live, upcoming, ann, rec, pending]) => setS({ members, live, upcoming, ann, rec, pending })).catch(() => setS(false));
+      c(query(collection(db, 'prayerRequests'), where('status', '==', 'new'))).catch(() => 0),
+    ]).then(([members, live, upcoming, ann, rec, pending, prayer]) => setS({ members, live, upcoming, ann, rec, pending, prayer })).catch(() => setS(false));
   }, []);
   if (s === false) return <p className="error-note">Could not load statistics.</p>;
-  const items = s ? [['Members', s.members], ['Live meetings', s.live], ['Upcoming', s.upcoming], ['Announcements', s.ann], ['Recordings', s.rec], ['Pending testimonies', s.pending]] : [];
+  const items = s ? [['Members', s.members], ['Live meetings', s.live], ['Upcoming', s.upcoming], ['Announcements', s.ann], ['Recordings', s.rec], ['Pending testimonies', s.pending], ['New prayer requests', s.prayer]] : [];
   return (
     <dl className="stats">{s ? items.map(([k, v]) => <div key={k}><dd>{v}</dd><dt>{k}</dt></div>) : <ListSkeleton rows={2} />}</dl>
   );
@@ -131,10 +134,10 @@ export default function Admin() {
     <div className="page">
       <PageHead title="Administration" sub="Manage members and content without opening the Firebase console." />
       <div className="chips scroll" role="tablist">{TABS.map((t) => <button key={t} role="tab" aria-selected={tab === t} className={`chip ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{t}</button>)}</div>
-      {tab === 'Overview' && <><Stats /><p className="muted">Use the tabs to manage each area. Moderation items show in Testimonies.</p></>}
+      {tab === 'Overview' && <><Stats /><p className="muted">Use the tabs to manage each area. Testimonies waiting for approval are under Testimonies; prayer requests under Prayer requests. Meeting programs, WhatsApp and Telegram links and notes helpers are under Site settings.</p></>}
       {tab === 'Members' && <Members me={profile.uid} />}
       {tab === 'Meetings' && <Simple q={() => query(collection(db, 'meetings'), orderBy('createdAt', 'desc'))} render={(m) => (
-        <li key={m.id} className="row-item"><div className="row-main"><strong>{m.title}</strong><p className="muted small">{m.status} · {m.hostName} · {m.scheduledFor ? fmtDateTime(m.scheduledFor) : fmtDate(m.createdAt)}</p></div>
+        <li key={m.id} className="row-item"><div className="row-main"><strong>{m.title}</strong><p className="muted small">{m.program ? `${m.program} · ` : ''}{m.status} · {m.hostName} · {m.scheduledFor ? fmtDateTime(m.scheduledFor) : fmtDate(m.createdAt)}</p></div>
           <div className="row-actions">{m.status === 'live' && <button className="btn sm" onClick={() => act(() => endMeeting(m.id), 'Meeting ended.')}>End</button>}
             <button className="btn ghost sm danger-text" onClick={() => window.confirm(`Delete "${m.title}"?`) && act(() => deleteMeeting(m.id, m), 'Meeting deleted.')}>Delete</button></div></li>
       )} />}
@@ -148,7 +151,9 @@ export default function Admin() {
           <div className="row-actions"><button className="btn ghost sm danger-text" onClick={() => window.confirm('Delete this recording and its file?') && act(() => deleteRecording(r), 'Recording deleted.')}>Delete</button></div></li>
       )} />}
       {tab === 'Testimonies' && <Testimonies me={profile} />}
+      {tab === 'Prayer requests' && <PrayerList />}
       {tab === 'Message' && <Message />}
+      {tab === 'Site settings' && <SiteSettings />}
     </div>
   );
 }

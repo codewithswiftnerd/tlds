@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext';
 import { downloadIcs, endMeeting, meetingLink } from '../../services/meetings';
 import { fmtDate, fmtDateTime, toDate } from '../../utils/format';
 import Modal from '../common/Modal';
+import ProgramTitle from '../common/ProgramTitle';
 
 function startsIn(ts) {
   const d = toDate(ts);
@@ -46,7 +47,7 @@ export default function MeetingRow({ m, onCancel, onEdit }) {
         <div className="row-title">
           {live && <span className="live-tag"><Radio size={12} /> Live</span>}
           {soon && <span className="tag soon">{soon}</span>}
-          <strong>{m.title}</strong>
+          <ProgramTitle program={m.program} title={m.title} />
           {m.seriesId && <Repeat size={13} className="muted" aria-label="Weekly series" />}
         </div>
         <p className="muted small">

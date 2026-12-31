@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TLDS LIVE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <img class="logo-img" id="navLogo" src="images/logo.jpg" alt="TLDS"/>
+    TLDS LIVE
+    <div class="logo-dot"></div>
+  </div>
+  <div class="nav-links" id="navGuest">
+    <button class="nav-btn ghost" onclick="showPage('page-login')">Sign In</button>
+    <button class="nav-btn primary" onclick="showPage('page-register')">Register</button>
+  </div>
+  <div class="nav-user hidden" id="navUser">
+    <span id="navUserName" style="font-size:.85rem;font-weight:500;color:var(--forest)"></span>
+    <div class="avatar" id="navAvatar"></div>
+    <button class="nav-btn ghost" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════ LANDING ══════════════ -->
+<div class="page active" id="page-landing">
+  <div class="hero">
+    <img class="hero-logo" id="heroLogo" src="images/logo.jpg" alt="TLDS"/>
+    <div class="hero-eyebrow">Tree of Life Discipleship School</div>
+    <h1>Welcome to <span>TLDS LIVE</span></h1>
+    <div class="hero-divider"></div>
+    <p class="hero-sub">Join our live audio meetings, access recordings, and stay connected.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary btn-lg" onclick="showPage('page-register')">Register Free</button>
+      <button class="btn btn-ghost btn-lg" onclick="showPage('page-login')">Sign In</button>
+    </div>
+  </div>
+  <div class="meetings-section">
+    <div class="section-header">
+      <div class="section-title">Upcoming & Live Meetings</div>
+    </div>
+    <div class="meeting-cards" id="publicMeetingList">
+      <div style="font-size:.85rem;color:var(--muted);padding:20px;text-align:center">Loading meetings...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ REGISTER ══════════════ -->
+<div class="page" id="page-register">
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <img id="authLogo" src="images/logo.jpg" alt="TLDS"/>
+        <h2>Create Account</h2>
+        <p>Join Tree of Life Discipleship School</p>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>First Name</label><input type="text" id="reg-first" placeholder="Emeka"/></div>
+        <div class="form-group"><label>Last Name</label><input type="text" id="reg-last" placeholder="Okafor"/></div>
+      </div>
+      <div class="form-group"><label>Email Address</label><input type="email" id="reg-email" placeholder="you@example.com"/><div class="err" id="err-reg-email">Enter a valid email.</div></div>
+      <div class="form-group"><label>Password</label>
+      <div class="pass-wrap">
+        <input type="password" id="reg-pass" placeholder="Min. 8 characters"/>
+        <button type="button" class="eye-btn" onclick="toggleEye('reg-pass',this)" tabindex="-1">👁</button>
+      </div>
+      <div class="err" id="err-reg-pass">Password must be at least 8 characters.</div>
+    </div>
+      <div class="form-group"><label>Confirm Password</label>
+      <div class="pass-wrap">
+        <input type="password" id="reg-pass2" placeholder="Repeat password"/>
+        <button type="button" class="eye-btn" onclick="toggleEye('reg-pass2',this)" tabindex="-1">👁</button>
+      </div>
+      <div class="err" id="err-reg-pass2">Passwords do not match.</div>
+    </div>
+      <div class="form-group"><label>Phone (optional)</label><input type="tel" id="reg-phone" placeholder="+234 800 000 0000"/></div>
+      <div class="form-group"><label>Location / City</label><input type="text" id="reg-location" placeholder="Lagos, Nigeria"/></div>
+      <button class="btn-full btn-forest" onclick="handleRegister()">Create Account</button>
+      <div class="auth-footer">Already have an account? <a onclick="showPage('page-login')">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div class="page" id="page-login">
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <img id="loginLogo" src="images/logo.jpg" alt="TLDS"/>
+        <h2>Welcome Back</h2>
+        <p>Sign in to your TLDS account</p>
+      </div>
+      <div class="form-group"><label>Email Address</label><input type="email" id="login-email" placeholder="you@example.com"/></div>
+      <div class="form-group"><label>Password</label>
+      <div class="pass-wrap">
+        <input type="password" id="login-pass" placeholder="Your password"/>
+        <button type="button" class="eye-btn" onclick="toggleEye('login-pass',this)" tabindex="-1">👁</button>
+      </div>
+      <div class="err" id="err-login">Email or password incorrect.</div>
+    </div>
+      <button class="btn-full btn-leaf" onclick="handleLogin()">Sign In</button>
+      <div class="auth-footer">No account yet? <a onclick="showPage('page-register')">Register free</a></div>
+      <div class="auth-footer" style="margin-top:6px"><a onclick="showForgot()">Forgot password?</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ HOME / DASHBOARD ══════════════ -->
+<div class="page" id="page-dashboard">
+  <div class="home-wrap">
+
+    <!-- LIVE MEETING BANNER -->
+    <div class="live-banner" id="liveMeetingBanner" onclick="joinLiveMeeting()">
+      <div class="live-banner-icon">🔴</div>
+      <div class="live-banner-info">
+        <div class="live-banner-title" id="liveMeetingBannerTitle">Meeting in Progress</div>
+        <div class="live-banner-sub">Tap to join the live session now</div>
+      </div>
+      <button class="live-banner-btn">Join Now</button>
+    </div>
+
+    <!-- HOST CONTROLS (admin/host only) -->
+    <div class="host-meeting-bar" id="hostMeetingBar">
+      <h3>🎙️ Host Controls</h3>
+      <div class="host-btns">
+        <button class="host-btn start" onclick="openStartModal()">▶ Start Meeting Now</button>
+        <button class="host-btn schedule" onclick="openScheduleModal()">📅 Schedule Meeting</button>
+      </div>
+    </div>
+
+    <!-- GREETING -->
+    <div class="home-greeting">
+      <h2 id="homeGreeting">Welcome back!</h2>
+      <p id="homeGreetingSub">Tree of Life Discipleship School — Members Portal</p>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="home-grid">
+      <div class="home-card live-card" onclick="showPage('page-meetings')">
+        <div class="home-card-icon red">📅</div>
+        <div>
+          <div class="home-card-title">Meetings</div>
+          <div class="home-card-desc">View upcoming and past meetings. Join live sessions.</div>
+          <div class="live-pulse" id="homeLivePulse" style="display:none">
+            <div class="live-pulse-dot"></div> LIVE NOW
+          </div>
+        </div>
+      </div>
+      <div class="home-card" onclick="showPage('page-recordings');loadAllRecordings()">
+        <div class="home-card-icon blue">🎙️</div>
+        <div>
+          <div class="home-card-title">Recordings</div>
+          <div class="home-card-desc">Listen to and download past meeting recordings.</div>
+        </div>
+      </div>
+      <div class="home-card" onclick="showPage('page-announcements')">
+        <div class="home-card-icon gold">📢</div>
+        <div>
+          <div class="home-card-title">Announcements</div>
+          <div class="home-card-desc">Important notices and updates from leadership.</div>
+        </div>
+      </div>
+      <div class="home-card" onclick="showPage('page-testimonies')">
+        <div class="home-card-icon teal">🙏</div>
+        <div>
+          <div class="home-card-title">Testimonies</div>
+          <div class="home-card-desc">Share and read testimonies from the community.</div>
+        </div>
+      </div>
+      <div class="home-card" onclick="showPage('page-settings')">
+        <div class="home-card-icon purple">⚙️</div>
+        <div>
+          <div class="home-card-title">Settings</div>
+          <div class="home-card-desc">Update your profile, password and preferences.</div>
+        </div>
+      </div>
+      <div class="home-card" id="adminCard" style="display:none" onclick="loadAdmin()">
+        <div class="home-card-icon gold">👑</div>
+        <div>
+          <div class="home-card-title">Admin Panel</div>
+          <div class="home-card-desc">Manage members, meetings and platform settings.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- UPCOMING MEETINGS PREVIEW -->
+    <div class="home-section-title">📅 Upcoming Meetings</div>
+    <div id="homeUpcomingMeetings">
+      <div style="font-size:.83rem;color:var(--muted);padding:14px;text-align:center;background:#fff;border-radius:10px;border:1.5px dashed var(--border)">Loading meetings...</div>
+    </div>
+
+    <!-- RECENT RECORDINGS PREVIEW -->
+    <div class="home-section-title" style="margin-top:24px">🎙️ Recent Recordings</div>
+    <div id="recentRecordings">
+      <div style="font-size:.83rem;color:var(--muted);padding:14px;text-align:center;background:#fff;border-radius:10px;border:1.5px dashed var(--border)">No recordings yet.</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════ RECORDINGS ══════════════ -->
+<div class="page" id="page-recordings">
+  <div class="recordings-section">
+    <div class="section-header">
+      <div class="section-title">All Recordings</div>
+      <button class="btn btn-ghost" onclick="showPage('page-dashboard')">← Back</button>
+    </div>
+    <div id="recordingsList"></div>
+  </div>
+</div>
+
+<!-- ══════════════ MEETING ROOM ══════════════ -->
+<div class="page" id="page-room">
+  <div id="remoteAudioContainer" style="display:none"></div>
+  <div class="room-wrap">
+    <!-- SHARED CANVAS -->
+    <div class="canvas-area">
+      <div class="canvas-toolbar">
+        <span class="canvas-toolbar-title">📖 Shared Canvas</span>
+        <button class="tool-btn" id="tool-bold" onclick="execCmd('bold')" title="Bold"><b>B</b></button>
+        <button class="tool-btn" id="tool-italic" onclick="execCmd('italic')" title="Italic"><i>I</i></button>
+        <button class="tool-btn" id="tool-underline" onclick="execCmd('underline')" title="Underline"><u>U</u></button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn" onclick="execCmd('justifyLeft')" title="Left">&#8676;</button>
+        <button class="tool-btn" onclick="execCmd('justifyCenter')" title="Center">&#8801;</button>
+        <button class="tool-btn" onclick="execCmd('justifyRight')" title="Right">&#8677;</button>
+        <div class="tool-sep"></div>
+        <button class="tool-btn" onclick="insertImage()" title="Insert Image">🖼</button>
+        <div class="tool-sep"></div>
+        <span style="font-size:.68rem;color:#4caf7d;margin-left:4px">Everyone sees this live</span>
+      </div>
+      <div class="canvas-editor" id="canvasEditor" contenteditable="true" spellcheck="true"
+           oninput="onCanvasInput()" onpaste="onCanvasPaste(event)"></div>
+    </div>
+    <!-- BOTTOM -->
+    <div class="bottom-area">
+      <!-- PARTICIPANTS -->
+      <div class="participants-panel">
+        <div id="notifBannerRoom"></div>
+        <div class="participants-header">
+          <span class="participants-count" id="participantCount">0 PARTICIPANTS</span>
+          <span style="font-size:.68rem;color:#3d6b4f" id="meetingRoomTitle"></span>
+        </div>
+        <div class="participants-list" id="participantsList"></div>
+        <!-- MIC + CONTROLS BAR -->
+        <div class="room-controls">
+          <button class="ctrl-btn mic-on" id="micBtn" onclick="toggleMic()">
+            <span style="font-size:18px">🎙️</span>
+            <span id="micLabel">Mute</span>
+          </button>
+          <button class="ctrl-btn" style="background:#1a2e22;color:#c8e6d4" id="recordBtn" onclick="toggleRecord()">
+            <span style="font-size:18px" id="recIcon">⏺</span>
+            <span id="recLabel">Record</span>
+          </button>
+          <button class="ctrl-btn pip-btn" id="pipBtn" onclick="toggleBackgroundMode()" title="Minimize — continue in background">
+            <span style="font-size:18px">⛶</span>
+            <span>Minimize</span>
+          </button>
+          <button class="ctrl-btn" style="background:#1a2e22;color:#c8e6d4" onclick="minimizeToPip()" title="Minimize — meeting continues in background">
+            <span style="font-size:18px">⊟</span>
+            <span>Minimize</span>
+          </button>
+          <button class="ctrl-btn end" onclick="leaveRoom()">
+            <span style="font-size:18px">📵</span>
+            <span>Leave</span>
+          </button>
+        </div>
+      </div>
+      <!-- CHAT -->
+      <div class="chat-panel">
+        <div class="chat-header">
+          <span>In-call Chat</span>
+          <span id="chatMsgCount" style="font-size:.7rem;color:#3d6b4f;font-weight:400">0 messages</span>
+        </div>
+        <div class="chat-msgs" id="roomChatMsgs"></div>
+        <div class="chat-input-wrap">
+          <textarea class="chat-input" id="roomChatInput" placeholder="Message..." rows="1"
+            onkeydown="handleRoomChatKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="chat-send" onclick="sendRoomChat()">
+            <svg width="14" height="14" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ADMIN ══════════════ -->
+<div class="page" id="page-admin">
+  <div class="admin-section">
+    <div class="section-header" style="margin-bottom:20px">
+      <div class="section-title">Admin Panel</div>
+      <button class="btn btn-ghost" onclick="showPage('page-dashboard')">← Dashboard</button>
+    </div>
+    <div class="admin-cards">
+      <div class="admin-card"><div class="admin-card-num" id="stat-users">0</div><div class="admin-card-label">Registered Users</div></div>
+      <div class="admin-card"><div class="admin-card-num" id="stat-meetings">0</div><div class="admin-card-label">Total Meetings</div></div>
+      <div class="admin-card"><div class="admin-card-num" id="stat-recordings">0</div><div class="admin-card-label">Recordings</div></div>
+    </div>
+    <div class="section-title" style="margin-bottom:12px;font-size:1rem">Registered Members</div>
+    <table class="admin-table">
+      <thead><tr><th>Name</th><th>Email</th><th>Location</th><th>Joined</th><th>Role</th></tr></thead>
+      <tbody id="adminUsersTable"><tr><td colspan="5" style="text-align:center;color:var(--muted)">Loading...</td></tr></tbody>
+    </table>
+
+    <!-- MUSIC PLAYER (host only controls, all hear) -->
+    <div class="music-panel" id="musicPanel">
+      <div class="music-panel-header" onclick="toggleMusicPanel()">
+        <span style="font-size:16px">🎵</span>
+        <span class="music-panel-title">Background Music</span>
+        <span class="music-now-playing" id="musicNowPlaying">No track selected</span>
+        <span class="music-toggle-icon" id="musicToggleIcon">▲</span>
+      </div>
+      <div class="music-body" id="musicBody">
+        <div class="music-upload-row music-host-only" id="musicUploadRow">
+          <button class="music-upload-btn" onclick="document.getElementById('musicFileInput').click()">
+            ⬆ Upload Instrumental
+          </button>
+          <span class="music-upload-label">MP3, WAV, M4A — heard by all participants</span>
+          <input type="file" id="musicFileInput" accept="audio/*" multiple style="display:none" onchange="handleMusicUpload(event)"/>
+        </div>
+        <div class="music-list" id="musicList">
+          <div style="font-size:.75rem;color:#3d6b4f;text-align:center;padding:12px">No instrumentals uploaded yet.</div>
+        </div>
+        <div class="music-controls-row">
+          <button class="music-ctrl-btn play" id="musicPlayBtn" onclick="toggleMusicPlay()" title="Play/Pause">▶</button>
+          <button class="music-ctrl-btn stop" onclick="stopMusic()" title="Stop">⏹</button>
+          <div class="music-vol-wrap">
+            <span class="music-vol-icon">🔊</span>
+            <input type="range" id="musicVol" min="0" max="1" step="0.05" value="0.5" oninput="setMusicVolume(this.value)" style="flex:1"/>
+          </div>
+          <div class="music-progress" id="musicProgress" onclick="seekMusic(event)">
+            <div class="music-progress-fill" id="musicProgressFill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Background mode indicator -->
+<div class="bg-indicator" id="bgIndicator">
+  <span>🎙️</span>
+  <span>Call running in background — tap to return</span>
+  <span onclick="returnToCall()" style="cursor:pointer;text-decoration:underline">Return ↗</span>
+</div>
+
+<!-- Mini floating control bar -->
+<div class="mini-bar" id="miniBar">
+  <div class="mini-bar-info">
+    <span class="mini-bar-title" id="miniBarTitle">TLDS LIVE</span>
+    <span class="mini-bar-status" id="miniBarStatus">Call in progress</span>
+  </div>
+  <button class="mini-mic-btn on" id="miniMicBtn" onclick="toggleMic()" title="Toggle mic">🎙️</button>
+  <button class="mini-leave-btn" onclick="leaveRoom()" title="End call">📵</button>
+</div>
+
+<!-- Hidden video element for PiP API -->
+<video id="pipVideo" autoplay muted playsinline></video>
+
+<!-- Notification permission banner (shown inside room) -->
+<div class="notif-banner" id="notifBanner">
+  🔔 Allow notifications so we can alert you when someone speaks while minimized.
+  <a onclick="requestNotifPermission()">Allow</a>
+  <a onclick="document.getElementById('notifBanner').classList.remove('show')" style="color:#3d6b4f">Dismiss</a>
+</div>
+
+
+<!-- ══════════════ MEETINGS PAGE ══════════════ -->
+<div class="page" id="page-meetings">
+  <div class="page-back" onclick="showPage('page-dashboard')">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    Back to Home
+  </div>
+  <div class="meetings-section">
+    <div class="section-header">
+      <div class="section-title">All Meetings</div>
+      <div id="hostControlsMeetings" class="hidden">
+        <button class="btn btn-primary" onclick="openScheduleModal()">+ Schedule</button>
+      </div>
+    </div>
+    <div class="meeting-cards" id="dashMeetingList">
+      <div style="font-size:.85rem;color:var(--muted);padding:20px;text-align:center">Loading...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ANNOUNCEMENTS ══════════════ -->
+<div class="page" id="page-announcements">
+  <div class="page-back" onclick="showPage('page-dashboard')">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    Back
+  </div>
+  <div class="meetings-section">
+    <div class="section-header">
+      <div class="section-title">📢 Announcements</div>
+      <div id="announceHostCtrl" class="hidden">
+        <button class="btn btn-primary" onclick="openAnnounceModal()">+ Post</button>
+      </div>
+    </div>
+    <div id="announcementsList">
+      <div class="announce-card">
+        <div class="announce-title">Welcome to TLDS LIVE!</div>
+        <div class="announce-body">This is our new platform for live meetings, recordings, and community connection. Join us every Sunday at 8PM for our weekly session. God bless you! 🙏</div>
+        <div class="announce-date">Tree of Life Discipleship School</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TESTIMONIES ══════════════ -->
+<div class="page" id="page-testimonies">
+  <div class="page-back" onclick="showPage('page-dashboard')">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    Back
+  </div>
+  <div class="meetings-section">
+    <div class="section-header">
+      <div class="section-title">🙏 Testimonies</div>
+      <button class="btn btn-primary" onclick="openTestimonyModal()">+ Share Testimony</button>
+    </div>
+    <div id="testimoniesList">
+      <div style="font-size:.83rem;color:var(--muted);padding:20px;text-align:center;background:#fff;border-radius:10px;border:1.5px dashed var(--border)">Be the first to share a testimony! God is good. 🙏</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ SETTINGS ══════════════ -->
+<div class="page" id="page-settings">
+  <div class="page-back" onclick="showPage('page-dashboard')">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    Back
+  </div>
+  <div class="settings-wrap">
+    <div class="home-section-title" style="margin-bottom:16px">⚙️ Settings</div>
+
+    <!-- Profile -->
+    <div class="settings-section">
+      <div class="settings-section-title">👤 My Profile</div>
+      <div class="settings-row">
+        <div><div class="settings-label">Full Name</div><div class="settings-value" id="settingsName">—</div></div>
+        <button class="settings-edit-btn" onclick="openEditProfile()">Edit</button>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Email</div><div class="settings-value" id="settingsEmail">—</div></div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Phone</div><div class="settings-value" id="settingsPhone">—</div></div>
+        <button class="settings-edit-btn" onclick="openEditProfile()">Edit</button>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Location</div><div class="settings-value" id="settingsLocation">—</div></div>
+        <button class="settings-edit-btn" onclick="openEditProfile()">Edit</button>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Role</div><div class="settings-value" id="settingsRole">Member</div></div>
+      </div>
+    </div>
+
+    <!-- Change Password -->
+    <div class="settings-section">
+      <div class="settings-section-title">🔑 Change Password</div>
+      <div class="form-group"><label>Current Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="curr-pass" placeholder="Current password"/>
+          <button type="button" class="eye-btn" onclick="toggleEye('curr-pass',this)" tabindex="-1">👁</button>
+        </div>
+      </div>
+      <div class="form-group"><label>New Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="new-pass" placeholder="Min. 8 characters"/>
+          <button type="button" class="eye-btn" onclick="toggleEye('new-pass',this)" tabindex="-1">👁</button>
+        </div>
+      </div>
+      <div class="form-group"><label>Confirm New Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="new-pass2" placeholder="Repeat new password"/>
+          <button type="button" class="eye-btn" onclick="toggleEye('new-pass2',this)" tabindex="-1">👁</button>
+        </div>
+      </div>
+      <button class="btn-full btn-forest" onclick="changePassword()">Update Password</button>
+    </div>
+
+    <!-- Danger zone -->
+    <div class="settings-section">
+      <div class="settings-section-title">⚠️ Account</div>
+      <div class="settings-row">
+        <div><div class="settings-label">Sign out of TLDS LIVE</div><div class="settings-value">You will need to sign in again</div></div>
+        <button class="settings-edit-btn" style="color:var(--danger);border-color:var(--danger)" onclick="logout()">Sign Out</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCHEDULE MODAL -->
+<div class="modal-overlay" id="scheduleModal">
+  <div class="modal">
+    <div class="modal-title">
+      Schedule a Meeting
+      <button class="modal-close" onclick="closeScheduleModal()">✕</button>
+    </div>
+    <div class="form-group"><label>Meeting Title</label><input type="text" id="sched-title" placeholder="e.g. Sunday Service — Week 3"/></div>
+    <div class="form-group"><label>Description</label><input type="text" id="sched-desc" placeholder="Brief description (optional)"/></div>
+    <div class="form-row">
+      <div class="form-group"><label>Date</label><input type="date" id="sched-date"/></div>
+      <div class="form-group"><label>Time</label><input type="time" id="sched-time" value="20:00"/></div>
+    </div>
+    <div class="form-group">
+      <label>Expected Duration</label>
+      <input type="text" id="sched-duration" placeholder="e.g. 1 hour 30 minutes"/>
+    </div>
+    <button class="btn-full btn-forest" onclick="scheduleMeeting()">Schedule & Notify Members</button>
+  </div>
+</div>
+
+
+<!-- START MEETING MODAL -->
+<div class="modal-overlay" id="startMeetingModal">
+  <div class="modal">
+    <div class="modal-title">
+      ▶ Start a Meeting
+      <button class="modal-close" onclick="document.getElementById('startMeetingModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Select Meeting to Start</label>
+      <select id="startMeetingSelect" style="width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:Inter,sans-serif;font-size:.9rem;background:var(--cream);color:var(--forest);outline:none">
+        <option value="">-- Select a scheduled meeting --</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Or start an instant meeting</label>
+      <input type="text" id="instantMeetingTitle" placeholder="e.g. Sunday Service — August 2026"/>
+    </div>
+    <div class="start-modal-info">
+      Once you start the meeting, all members will see a LIVE banner and can join immediately. The meeting room opens for you right away.
+    </div>
+    <button class="btn-full btn-forest" onclick="startMeetingNow()">Start Meeting Now ▶</button>
+  </div>
+</div>
+
+<!-- TESTIMONY MODAL -->
+<div class="modal-overlay" id="testimonyModal">
+  <div class="modal">
+    <div class="modal-title">
+      🙏 Share Your Testimony
+      <button class="modal-close" onclick="document.getElementById('testimonyModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="form-group"><label>Title</label><input type="text" id="testy-title" placeholder="e.g. God healed me!"/></div>
+    <div class="form-group"><label>Your Testimony</label>
+      <textarea id="testy-body" placeholder="Share what God has done for you..." rows="5"
+        style="width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:Inter,sans-serif;font-size:.88rem;background:var(--cream);color:var(--forest);outline:none;resize:vertical"></textarea>
+    </div>
+    <button class="btn-full btn-forest" onclick="submitTestimony()">Share Testimony 🙏</button>
+  </div>
+</div>
+
+<!-- ANNOUNCE MODAL -->
+<div class="modal-overlay" id="announceModal">
+  <div class="modal">
+    <div class="modal-title">
+      📢 Post Announcement
+      <button class="modal-close" onclick="document.getElementById('announceModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="form-group"><label>Title</label><input type="text" id="ann-title" placeholder="Announcement title"/></div>
+    <div class="form-group"><label>Message</label>
+      <textarea id="ann-body" rows="4"
+        style="width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-family:Inter,sans-serif;font-size:.88rem;background:var(--cream);color:var(--forest);outline:none;resize:vertical"
+        placeholder="Write your announcement here..."></textarea>
+    </div>
+    <button class="btn-full btn-forest" onclick="submitAnnouncement()">Post Announcement</button>
+  </div>
+</div>
+
+<!-- EDIT PROFILE MODAL -->
+<div class="modal-overlay" id="editProfileModal">
+  <div class="modal">
+    <div class="modal-title">
+      ✏️ Edit Profile
+      <button class="modal-close" onclick="document.getElementById('editProfileModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="form-group"><label>Full Name</label><input type="text" id="edit-name" placeholder="Your full name"/></div>
+    <div class="form-group"><label>Phone</label><input type="tel" id="edit-phone" placeholder="+234 800 000 0000"/></div>
+    <div class="form-group"><label>Location</label><input type="text" id="edit-location" placeholder="City, Country"/></div>
+    <button class="btn-full btn-forest" onclick="saveProfile()">Save Changes</button>
+  </div>
+</div>
+
+<!-- IMAGE INPUT (hidden) -->
+<input type="file" id="imgInput" accept="image/*" style="display:none" onchange="handleImageUpload(event)"/>
+
+<script src="js/app.js"></script>
+
+<!-- ══════════════ PIP MINI BAR ══════════════ -->
+<div class="pip-bar" id="pipBar">
+  <div class="pip-bar-top">
+    <div class="pip-waveform" id="pipWaveform">
+      <div class="pip-wave-bar paused"></div>
+      <div class="pip-wave-bar paused"></div>
+      <div class="pip-wave-bar paused"></div>
+      <div class="pip-wave-bar paused"></div>
+      <div class="pip-wave-bar paused"></div>
+    </div>
+    <div class="pip-bar-title" id="pipTitle">TLDS Meeting</div>
+    <div class="pip-bar-meta" id="pipMeta">0 participants</div>
+    <div class="pip-controls">
+      <!-- Mic -->
+      <button class="pip-btn mic-on" id="pipMicBtn" onclick="toggleMic()" title="Mute/Unmute">🎙️</button>
+      <!-- Chat -->
+      <div class="pip-chat-btn-wrap">
+        <button class="pip-btn expand" onclick="expandFromPip()" title="Open chat" style="font-size:13px">💬</button>
+        <div class="pip-chat-dot" id="pipChatDot"></div>
+      </div>
+      <!-- Expand -->
+      <button class="pip-btn expand" onclick="expandFromPip()" title="Return to full screen">⛶</button>
+      <!-- Leave -->
+      <button class="pip-btn end" onclick="leaveRoom()" title="Leave meeting">📵</button>
+    </div>
+  </div>
+  <!-- Music row — only visible when music is playing -->
+  <div class="pip-music-row" id="pipMusicRow" style="display:none">
+    <span style="font-size:13px">🎵</span>
+    <div class="pip-music-info" id="pipMusicInfo">No track playing</div>
+    <button class="pip-music-btn" id="pipMusicPlayBtn" onclick="toggleMusicPlay()" title="Play/Pause">⏸</button>
+    <button class="pip-music-btn" onclick="stopMusic()" title="Stop music">⏹</button>
+  </div>
+</div>
+
+
+<!-- BOTTOM NAVIGATION -->
+<div class="bottom-nav" id="bottomNav">
+  <button class="bnav-item active" id="bnav-home" onclick="navTo('page-dashboard','bnav-home')">
+    <span class="icon">🏠</span>
+    <span class="bnav-label">Home</span>
+  </button>
+  <button class="bnav-item" id="bnav-meetings" onclick="navTo('page-meetings','bnav-meetings');loadMeetings('dashMeetingList')">
+    <span class="icon">📅</span>
+    <span class="bnav-label">Meetings</span>
+  </button>
+  <button class="bnav-item" id="bnav-recordings" onclick="navTo('page-recordings','bnav-recordings');loadAllRecordings()">
+    <span class="icon">🎙️</span>
+    <span class="bnav-label">Recordings</span>
+  </button>
+  <button class="bnav-item" id="bnav-testimonies" onclick="navTo('page-testimonies','bnav-testimonies')">
+    <span class="icon">🙏</span>
+    <span class="bnav-label">Testimonies</span>
+  </button>
+  <button class="bnav-item" id="bnav-settings" onclick="navTo('page-settings','bnav-settings');loadSettings()">
+    <span class="icon">⚙️</span>
+    <span class="bnav-label">Settings</span>
+  </button>
+</div>
+
+</body>
+</html>

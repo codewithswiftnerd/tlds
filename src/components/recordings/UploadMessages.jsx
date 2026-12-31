@@ -4,6 +4,7 @@ import Modal from '../common/Modal';
 import { useToast } from '../../context/ToastContext';
 import { uploadMessage } from '../../services/recordings';
 import { explainError } from '../../utils/errors';
+import { useSite } from '../../services/site';
 
 const MAX = 2 * 1024 * 1024 * 1024;
 const today = () => new Date().toISOString().slice(0, 10);
@@ -15,6 +16,8 @@ export default function UploadMessages({ profile, onClose }) {
   const [files, setFiles] = useState([]);
   const [title, setTitle] = useState('');
   const [speaker, setSpeaker] = useState('');
+  const [program, setProgram] = useState('');
+  const { programs } = useSite();
   const [date, setDate] = useState(today());
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,6 +47,7 @@ export default function UploadMessages({ profile, onClose }) {
           speaker: speaker.trim(),
           date: files.length === 1 ? date : null, // several files: each keeps its own file date
           description: description.trim(),
+          program,
         }, (p) => setStatus({ index: i, progress: p, done, failed }));
         done.push(f.name);
       } catch (x) {
@@ -69,6 +73,12 @@ export default function UploadMessages({ profile, onClose }) {
         </label>
         {files.length > 1 && <ul className="file-list small">{files.map((f) => <li key={f.name + f.size}>{nameOf(f)}</li>)}</ul>}
         {files.length <= 1 && <label>Title<input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Walking in the Spirit (Part 2)" disabled={busy} /></label>}
+        <label>Program (optional)
+          <select value={program} onChange={(e) => setProgram(e.target.value)} disabled={busy}>
+            <option value="">None</option>
+            {programs.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+          </select>
+        </label>
         <label>Speaker<input maxLength={120} value={speaker} onChange={(e) => setSpeaker(e.target.value)} placeholder="e.g. Pastor David Okon" disabled={busy} /></label>
         {files.length <= 1 && <label>Date preached<input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} disabled={busy} /></label>}
         <label>Description (optional)<textarea rows={3} maxLength={4000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Scripture, topic, series…" disabled={busy} /></label>

@@ -15,6 +15,8 @@ const Testimonies = lazy(() => import('./pages/Testimonies'));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Admin = lazy(() => import('./pages/Admin'));
+const Prayer = lazy(() => import('./pages/Prayer'));
+const About = lazy(() => import('./pages/About'));
 
 export default function App() {
   return (
@@ -32,6 +34,8 @@ export default function App() {
           <Route path="testimonies" element={<Testimonies />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="profile" element={<Profile />} />
+          <Route path="prayer" element={<Prayer />} />
+          <Route path="about" element={<About />} />
           <Route path="admin" element={<RequireRole roles={['admin']}><Admin /></RequireRole>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

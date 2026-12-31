@@ -14,6 +14,13 @@ export const liveMeetingsQuery = () => query(col(), where('status', '==', 'live'
 export const upcomingMeetingsQuery = (n = 50) => sortedQuery(query(col(), where('status', '==', 'scheduled')), 'scheduledFor', 'asc', n);
 export const pastMeetingsQuery = (n = 15) => sortedQuery(query(col(), where('status', '==', 'ended')), 'endedAt', 'desc', n);
 
+/** "Royal Feast: The Power of Grace", or just the program or title when only one is set. */
+export function meetingLabel(m = {}) {
+  const program = (m.program || '').trim(), title = (m.title || '').trim();
+  if (program && title && title.toLowerCase() !== program.toLowerCase()) return `${program}: ${title}`;
+  return title || program || 'Meeting';
+}
+
 const floorDefaults = { currentSpeakerUid: null, everyoneMuted: false, removedUids: [], moderatorUids: [], recording: false, recordingBy: null };
 
 /** Schedules one meeting, or a weekly series (repeatWeeks > 1 creates that many meetings, one week apart). */
@@ -23,7 +30,7 @@ async function uploadFlyer(file, title) {
   return { url: up.url, driveId: up.id };
 }
 
-export async function scheduleMeeting(profile, { title, description, duration, when, speakingMode, repeatWeeks = 1, flyer = null }) {
+export async function scheduleMeeting(profile, { title, program = '', description, duration, when, speakingMode, repeatWeeks = 1, flyer = null }) {
   const flyerObj = flyer ? await uploadFlyer(flyer, title) : null;
   const n = Math.max(1, Math.min(26, Number(repeatWeeks) || 1));
   const seriesId = n > 1 ? `s${Date.now().toString(36)}` : null;
@@ -32,7 +39,7 @@ export async function scheduleMeeting(profile, { title, description, duration, w
     const at = new Date(when.getTime());
     at.setDate(at.getDate() + 7 * i); // calendar weeks, so the local time survives daylight-saving changes
     batch.set(doc(col()), {
-      title, description, duration, status: 'scheduled',
+      title: title || program, program, description, duration, status: 'scheduled',
       scheduledFor: Timestamp.fromDate(at),
       hostId: profile.uid, hostName: profile.name, seriesId,
       speakingMode, ...floorDefaults, flyer: flyerObj, createdAt: serverTimestamp(),
@@ -41,12 +48,12 @@ export async function scheduleMeeting(profile, { title, description, duration, w
   try { await batch.commit(); }
   catch (e) { if (flyerObj) deleteFromDrive(flyerObj.driveId).catch(() => {}); throw e; }
   const first = when.toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  postFeed(profile, { type: 'meetings', title: `New meeting: ${title}`, body: n > 1 ? `Weekly from ${first} (${n} weeks)` : first, link: '/meetings' });
+  postFeed(profile, { type: 'meetings', title: `New meeting: ${meetingLabel({ title, program })}`, body: n > 1 ? `Weekly from ${first} (${n} weeks)` : first, link: '/meetings' });
 }
 
 /** flyer: a new File to replace the picture, null to remove it, undefined to leave it as it is. */
-export async function updateMeeting(id, { title, description, duration, when, speakingMode, flyer }, existing = null) {
-  const data = { title, description, duration, speakingMode, scheduledFor: Timestamp.fromDate(when), reminderSent: false };
+export async function updateMeeting(id, { title, program = '', description, duration, when, speakingMode, flyer }, existing = null) {
+  const data = { title: title || program, program, description, duration, speakingMode, scheduledFor: Timestamp.fromDate(when), reminderSent: false };
   if (flyer !== undefined) data.flyer = flyer ? await uploadFlyer(flyer, title) : null;
   await updateDoc(doc(db, 'meetings', id), data);
   // A weekly series shares one flyer file, so only remove the old file from Drive for single meetings.
@@ -54,23 +61,27 @@ export async function updateMeeting(id, { title, description, duration, when, sp
   if (flyer !== undefined && old && !existing.seriesId) deleteFromDrive(old).catch(() => {});
 }
 
-export async function startMeetingNow(profile, title) {
-  const t = title || `${profile.firstName || profile.name}'s meeting`;
+/** Starts a meeting right away. program: one of the church's meeting programs (Royal Feast…); title: the message title, which can be added later. */
+export async function startMeetingNow(profile, { program = '', title = '' } = {}) {
+  const t = title || program || `${profile.firstName || profile.name}'s meeting`;
   const ref = await addDoc(col(), {
-    title: t, description: '', status: 'live',
+    title: t, program, description: '', status: 'live',
     hostId: profile.uid, hostName: profile.name, speakingMode: 'open', ...floorDefaults,
     startedAt: serverTimestamp(), createdAt: serverTimestamp(),
   });
-  postFeed(profile, { type: 'meetings', title: `Live now: ${t}`, body: `Hosted by ${profile.name}`, link: `/meetings/${ref.id}`, refId: ref.id });
+  postFeed(profile, { type: 'meetings', title: `Live now: ${meetingLabel({ title: t, program })}`, body: `Hosted by ${profile.name}`, link: `/meetings/${ref.id}`, refId: ref.id });
   return ref.id;
 }
+
+/** Host only: changes the program or the message title while the meeting runs (shown on the recording too). */
+export const renameMeeting = (id, { program, title }) => updateDoc(doc(db, 'meetings', id), { program, title: title || program || 'Meeting' });
 
 /** Goes live; the person starting becomes the host. */
 export async function goLive(m, profile) {
   await updateDoc(doc(db, 'meetings', m.id), {
     status: 'live', hostId: profile.uid, hostName: profile.name, startedAt: serverTimestamp(),
   });
-  postFeed(profile, { type: 'meetings', title: `Live now: ${m.title}`, body: `Hosted by ${profile.name}`, link: `/meetings/${m.id}`, refId: m.id });
+  postFeed(profile, { type: 'meetings', title: `Live now: ${meetingLabel(m)}`, body: `Hosted by ${profile.name}`, link: `/meetings/${m.id}`, refId: m.id });
 }
 export const endMeeting = (id) => updateDoc(doc(db, 'meetings', id), { status: 'ended', endedAt: serverTimestamp() });
 export async function deleteMeeting(id, m = null) {
@@ -92,7 +103,7 @@ export function downloadIcs(m) {
   const ics = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TLDS LIVE//Meetings//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${m.id}@tlds-live`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(start)}`, `DTEND:${f(end)}`,
-    `SUMMARY:${esc(m.title)}`, `DESCRIPTION:${esc(`${m.description ? `${m.description}\n\n` : ''}Join: ${url}`)}`, `URL:${url}`, `LOCATION:${esc(url)}`,
+    `SUMMARY:${esc(meetingLabel(m))}`, `DESCRIPTION:${esc(`${m.description ? `${m.description}\n\n` : ''}Join: ${url}`)}`, `URL:${url}`, `LOCATION:${esc(url)}`,
     'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', `DESCRIPTION:${esc(m.title)}`, 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n');

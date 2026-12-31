@@ -69,6 +69,7 @@ export default function PreJoin({ room, profile, canHost }) {
       <div className="prejoin-info">
         <span className="brand-tag">TLDS LIVE</span>
         {meeting.flyer?.url && <img className="prejoin-flyer" src={meeting.flyer.url} alt={`${meeting.title} flyer`} />}
+        {meeting.program && meeting.title !== meeting.program && <span className="tag program">{meeting.program}</span>}
         <h1 className="serif">{meeting.title}</h1>
         <p className="muted">Hosted by {meeting.hostName}{meeting.scheduledFor ? ` · ${fmtDateTime(meeting.scheduledFor)}` : ''}</p>
         {live && inRoom.length > 0 && (

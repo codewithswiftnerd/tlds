@@ -4,7 +4,8 @@ import {
   serverTimestamp, setDoc, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
-import { goLive, endMeeting } from '../services/meetings';
+import { goLive, endMeeting, meetingLabel } from '../services/meetings';
+import { useSite } from '../services/site';
 import { fileNameFor, saveToDevice, uploadErrorMessage, uploadRecording } from '../services/recordings';
 import { MeetingRecorder, recordingSupport } from '../services/recorder';
 import { fetchRoomToken, mediaErrorMessage, RoomClient, roomAdmin } from '../services/webrtc';
@@ -67,11 +68,14 @@ export function useMeetingRoom(meetingId, user, profile) {
   const isHost = meeting?.hostId === uid;
   const isMod = (meeting?.moderatorUids || []).includes(uid);
   const canModerate = isHost || isMod;
+  const site = useSite();
+  const canEditNotes = canModerate || isAdminUser || (meeting?.notesUids || []).includes(uid) || (site.notesHelpers || []).includes(uid);
   modRef.current = canModerate;
   // Roles come from the meeting document, so they stay correct after a host hand-over.
   const participants = useMemo(() => rawParticipants.map((p) => ({
     ...p, isHost: p.id === meeting?.hostId, isMod: (meeting?.moderatorUids || []).includes(p.id),
-  })), [rawParticipants, meeting?.hostId, meeting?.moderatorUids]);
+    isNotes: (meeting?.notesUids || []).includes(p.id) || (site.notesHelpers || []).includes(p.id),
+  })), [rawParticipants, meeting?.hostId, meeting?.moderatorUids, meeting?.notesUids, site.notesHelpers]);
   const me = participants.find((p) => p.id === uid);
   const hostPresent = !!meeting && participants.some((p) => p.id === meeting.hostId);
   const canClaimHost = phase === 'joined' && !!meeting && meeting.status === 'live' && !isHost && !hostPresent && participants.length > 0 && (isMod || isAdminUser);
@@ -158,7 +162,10 @@ export function useMeetingRoom(meetingId, user, profile) {
     applyTargets();
     const res = await rec.stop();
     if (!res.blob.size) { toast('The recording was empty, so nothing was saved.', 'error'); return; }
-    doUpload({ ...res, meta: { ...rec.meta, startedAt: rec.t0 } });
+    // Use the latest program and message title, in case the host set them during the meeting.
+    const m = meetingRef.current;
+    const latest = m ? { meetingTitle: m.title || rec.meta.meetingTitle, program: m.program || '' } : {};
+    doUpload({ ...res, meta: { ...rec.meta, ...latest, startedAt: rec.t0 } });
   }, [meetingDoc, applyTargets, doUpload, toast]);
 
   // ── Join ────────────────────────────────────────────────────
@@ -424,6 +431,8 @@ export function useMeetingRoom(meetingId, user, profile) {
     allowEveryone: () => updateDoc(meetingDoc, { everyoneMuted: false }),
     setMode: (m) => updateDoc(meetingDoc, { speakingMode: m }),
     setModerator: (pid, on) => updateDoc(meetingDoc, { moderatorUids: on ? arrayUnion(pid) : arrayRemove(pid) }),
+    // Notes helper: may edit the shared notes (scriptures, points) and nothing else.
+    setNotesHelper: (pid, on) => updateDoc(meetingDoc, { notesUids: on ? arrayUnion(pid) : arrayRemove(pid) }),
     makeHost: (p) => updateDoc(meetingDoc, { hostId: p.id, hostName: p.name, moderatorUids: arrayUnion(uid) }),
     claim: () => updateDoc(meetingDoc, { hostId: uid, hostName: profile.name }),
     remove: async (pid) => {
@@ -461,7 +470,7 @@ export function useMeetingRoom(meetingId, user, profile) {
       const fp = list.find((p) => p.id === c.focus);
       const camStream = fp?.camOn ? (fp.id === uid ? c.client?.localCamStream() : src.cam[fp.id]) : null;
       const scr = presenter ? (presenter.id === uid ? c.client?.localScreenStream() : src.screen[presenter.id]) : null;
-      rec.setScene({ title: meetingRef.current?.title || '', screen: scr ? { stream: scr, name: presenter.name } : null, speaker: fp ? { stream: camStream || null, name: fp.name } : null });
+      rec.setScene({ title: meetingRef.current ? meetingLabel(meetingRef.current) : '', screen: scr ? { stream: scr, name: presenter.name } : null, speaker: fp ? { stream: camStream || null, name: fp.name } : null });
     };
     tick();
     const i = setInterval(tick, 700);
@@ -474,9 +483,11 @@ export function useMeetingRoom(meetingId, user, profile) {
     if (meeting?.recording && recorderPresent && meeting.recordingBy !== uid) { toast(`${recordingByName || 'Someone'} is already recording this meeting.`, 'info'); return; }
     if (!(video ? support.video : support.audio)) { toast(video ? 'Video recording is not supported in this browser. Try audio only, or use Chrome or Edge on a computer.' : 'Recording is not supported in this browser.', 'error'); return; }
     const m = meetingRef.current;
-    const rec = new MeetingRecorder({ video, meta: { meetingId, meetingTitle: m.title, description: m.description || '', hostName: m.hostName || profile.name, createdBy: uid } });
+    const rec = new MeetingRecorder({ video, meta: { meetingId, meetingTitle: m.title, program: m.program || '', description: m.description || '', hostName: m.hostName || profile.name, createdBy: uid } });
     rec.onError = () => { toast('The recording stopped because of a browser error. What was recorded so far is being saved.', 'error'); stopRecording(); };
     rec.sync(recAudio);
+    rec.setMusicLevel(r.current.musicLevel ?? 0.8);
+    rec.setMusic(r.current.musicEl || null);
     try { await rec.start(); } catch { toast('Could not start recording.', 'error'); return; }
     r.current.rec = rec;
     r.current.focus = null;
@@ -484,6 +495,10 @@ export function useMeetingRoom(meetingId, user, profile) {
     updateDoc(meetingDoc, { recording: true, recordingBy: uid, recordingStartedAt: serverTimestamp() }).catch(() => {});
     toast(video ? 'Recording video and audio on this device. Keep this tab open.' : 'Recording audio on this device. Keep this tab open.', 'success');
   };
+
+  // Background music for the recording (see MeetingRoom): the music player and its current level.
+  const setRecordingMusic = useCallback((el) => { r.current.musicEl = el; r.current.rec?.setMusic(el); }, []);
+  const setRecordingMusicLevel = useCallback((v) => { r.current.musicLevel = v; r.current.rec?.setMusicLevel(v); }, []);
 
   const retryUpload = () => { const p = r.current.pending; if (p) doUpload(p); };
   const saveUploadToDevice = () => { const p = r.current.pending; if (p) saveToDevice(p.blob, fileNameFor(p.meta?.meetingTitle, p.mimeType)); };
@@ -515,12 +530,12 @@ export function useMeetingRoom(meetingId, user, profile) {
   };
 
   return {
-    meeting, phase, participants, me, isHost, isMod, canModerate, messages, notes, hostPresent, canClaimHost,
+    meeting, phase, participants, me, isHost, isMod, canModerate, canEditNotes, messages, notes, hostPresent, canClaimHost,
     remote, remoteAudio, localVideo, activeUid, link, quality, serverNow, reactions,
     micOn: speaking, micAllowed, micPublished: !!localAudio, camOn, sharing, recording, upload, mode, hasFloor,
     recorderPresent, recordingByName, recordingSupport: support, prefs, facing,
     join, rejoinNow, toggleMic, toggleCam, flipCamera, setDevice, setDataSaver, startShare, stopShare, toggleHand, react,
     sendMessage, deleteMessage, saveNotes, setVideoTargets,
-    host, startRecording, stopRecording, retryUpload, saveUploadToDevice, leave,
+    host, startRecording, stopRecording, setRecordingMusic, setRecordingMusicLevel, retryUpload, saveUploadToDevice, leave,
   };
 }

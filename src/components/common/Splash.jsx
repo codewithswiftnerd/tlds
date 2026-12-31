@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import '../../styles/splash.css';
 
-const WORDS = ['MEET,', 'LISTEN,', 'GROW', 'TOGETHER.'];
+import { TAGLINE } from '../../services/site';
+
+const WORDS = TAGLINE.toUpperCase().split(' ');
 const NAME = 'TLDS LIVE';
 const TOTAL_MS = 8000; // keep in step with the timings in styles/splash.css
 const KEY = 'tlds-splash-seen';
@@ -42,7 +44,7 @@ export default function Splash() {
       {/* 1. Tagline bounced out word by word */}
       <div className="sp-intro">
         <div className="sp-line">
-          {WORDS.map((w, i) => <span key={w} className="sp-word" style={{ animationDelay: `${0.55 + i * 0.6}s` }}>{w}</span>)}
+          {WORDS.map((w, i) => <span key={`${w}${i}`} className="sp-word" style={{ animationDelay: `${0.5 + i * 0.22}s` }}>{w}</span>)}
           <span className="sp-runner"><span className="sp-ball" /></span>
         </div>
       </div>

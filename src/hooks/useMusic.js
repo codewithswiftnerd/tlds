@@ -17,6 +17,7 @@ export function useMusic({ meetingId, uid, enabled, serverNow, activeUid, canMod
   const [ducked, setDucked] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const cur = useRef(null);
+  const noCors = useRef(new Set());
   cur.current = state;
 
   useEffect(() => {
@@ -35,7 +36,13 @@ export function useMusic({ meetingId, uid, enabled, serverNow, activeUid, canMod
     if (!a) return;
     if (!s?.url) { a.pause(); if (a.getAttribute('src')) { a.removeAttribute('src'); a.load(); } return; }
     const src = playUrl(s.url);
-    if (a.getAttribute('src') !== src) a.src = src;
+    if (a.getAttribute('src') !== src) {
+      // Links that allow it (Drive with the playback key) are opened in a way that lets the recorder include
+      // the music. If that fails the music still plays, just without being recorded (see onError below).
+      const cors = /^https:\/\/www\.googleapis\.com\//.test(src) && !noCors.current.has(src);
+      if (cors) a.crossOrigin = 'anonymous'; else a.removeAttribute('crossorigin');
+      a.src = src;
+    }
     a.loop = !!s.loop;
     let t = position();
     if (s.loop && a.duration) t %= a.duration;
@@ -82,6 +89,10 @@ export function useMusic({ meetingId, uid, enabled, serverNow, activeUid, canMod
     setVol: (v) => { setVolState(v); localStorage.setItem('music-vol', String(v)); },
     audioProps: {
       ref: audioRef, preload: 'auto', onLoadedMetadata: apply,
+      onError: () => {
+        const a = audioRef.current, src = a?.getAttribute('src');
+        if (a && src && a.crossOrigin && !noCors.current.has(src)) { noCors.current.add(src); a.removeAttribute('crossorigin'); a.removeAttribute('src'); apply(); }
+      },
       onEnded: () => { if (canModerate && !cur.current?.loop) write({ ...keep(), playing: false, position: 0, startedAtMs: serverNow() }).catch(() => {}); },
     },
   };
